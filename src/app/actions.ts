@@ -127,11 +127,11 @@ export async function importCsv(_prev: FormState, fd: FormData): Promise<FormSta
   await requireUser();
   try {
     const file = fd.get("csv_file");
-    const pasted = text(fd, "csv_text");
-    const source = isRealFile(file) ? await file.text() : pasted;
-    if (!source) return { error: "Upload a CSV file or paste CSV text." };
+    if (!isRealFile(file)) return { error: "Choose a CSV file." };
+    if (!/\.csv$/i.test(file.name)) return { error: "Only .csv files can be imported." };
+    if (file.size > 5 * 1024 * 1024) return { error: "That CSV is over 5 MB." };
 
-    const { rows, skipped, unknownStatuses } = csvToApplications(source);
+    const { rows, skipped, unknownStatuses } = csvToApplications(await file.text());
     if (rows.length === 0) return { error: "No rows with a company name were found." };
     await importApplications(rows);
     revalidatePath("/", "layout");

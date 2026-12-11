@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ACTIVE_STATUSES, CLOSED_STATUSES, STATUSES, isStatus, reachedShort } from "@/lib/constants";
 import { listApplications, type Application } from "@/lib/db";
 import { StatusSelect } from "@/components/StatusSelect";
+import { ImportCsvButton } from "@/components/UploadForms";
 
 type Search = { q?: string; status?: string; sort?: string; dir?: string };
 type SortKey = "applied_on" | "company" | "status" | "term";
@@ -104,9 +105,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
           <Link href="/applications/new" className="btn-primary">
             Add application
           </Link>
-          <Link href="/import" className="btn-ghost">
-            Import CSV
-          </Link>
+          <ImportCsvButton />
         </div>
       </div>
     );
@@ -121,17 +120,20 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
             {counts.all} total · {counts.active} active · {counts.Rejected} rejected
           </p>
         </div>
-        <Form action="/" className="flex w-full gap-2 sm:w-auto">
-          {statusFilter && <input type="hidden" name="status" value={statusFilter} />}
-          <input
-            name="q"
-            defaultValue={sp.q}
-            placeholder="Search company, role, notes…"
-            className="field sm:w-72"
-            aria-label="Search applications"
-          />
-          <button className="btn-ghost">Search</button>
-        </Form>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <Form action="/" className="flex min-w-0 flex-1 gap-2">
+            {statusFilter && <input type="hidden" name="status" value={statusFilter} />}
+            <input
+              name="q"
+              defaultValue={sp.q}
+              placeholder="Search company, role, notes…"
+              className="field sm:w-72"
+              aria-label="Search applications"
+            />
+            <button className="btn-ghost">Search</button>
+          </Form>
+          <ImportCsvButton />
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
@@ -205,7 +207,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
                         href={a.job_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="relative z-10 ml-1.5 text-accent hover:underline"
+                        className="relative z-10 ml-1.5 text-link hover:underline"
                         title="Open job posting"
                       >
                         ↗
@@ -240,7 +242,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
                       target="_blank"
                       rel="noreferrer"
                       title={a.cv_label ?? undefined}
-                      className="relative z-10 block truncate text-accent hover:underline"
+                      className="relative z-10 block truncate text-link hover:underline"
                     >
                       {a.cv_label}
                     </a>
@@ -254,7 +256,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
               <tr>
                 <td colSpan={6} className="px-4 py-10 text-center text-ink-2">
                   Nothing matches these filters.{" "}
-                  <Link href="/" className="text-accent hover:underline">
+                  <Link href="/" className="text-link hover:underline">
                     Clear filters
                   </Link>
                 </td>

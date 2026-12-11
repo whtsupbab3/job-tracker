@@ -28,7 +28,7 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
     [
       "CV",
       a.cv_id ? (
-        <a href={`/api/cvs/${a.cv_id}`} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+        <a href={`/api/cvs/${a.cv_id}`} target="_blank" rel="noreferrer" className="text-link hover:underline">
           {a.cv_label} ↗
         </a>
       ) : null,
@@ -36,7 +36,7 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
     [
       "Posting",
       a.job_url ? (
-        <a href={a.job_url} target="_blank" rel="noreferrer" className="break-all text-accent hover:underline">
+        <a href={a.job_url} target="_blank" rel="noreferrer" className="break-all text-link hover:underline">
           {a.job_url}
         </a>
       ) : null,

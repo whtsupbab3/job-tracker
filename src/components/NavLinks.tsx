@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/auth-actions";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const LINKS = [
   { href: "/", label: "Applications" },
   { href: "/stats", label: "Statistics" },
   { href: "/cvs", label: "CVs" },
-  { href: "/import", label: "Import" },
 ];
 
 /** Highlights the current section (reads the URL at request time). */
@@ -50,13 +50,15 @@ export function NavLinksView({ pathname, username }: { pathname?: string; userna
           <span className="sm:hidden">Add</span>
         </Link>
 
+        <ThemeToggle />
+
         {username && (
           <>
             <span className="h-6 w-px bg-line" aria-hidden />
             <div className="flex items-center gap-1">
               <span className="flex items-center gap-2 py-1 pr-1 pl-1">
                 <span
-                  className="grid size-8 place-items-center rounded-full bg-accent/12 text-sm font-semibold text-accent uppercase"
+                  className="grid size-8 place-items-center rounded-full bg-accent/12 text-sm font-semibold text-link uppercase"
                   aria-hidden
                 >
                   {username[0]}

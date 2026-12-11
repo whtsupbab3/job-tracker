@@ -55,7 +55,7 @@ export function LoginForm({ next }: { next: string }) {
       </button>
       <p className="text-center text-sm text-ink-2">
         No account?{" "}
-        <Link href="/register" className="text-accent hover:underline">
+        <Link href="/register" className="text-link hover:underline">
           Sign up
         </Link>
       </p>
@@ -86,7 +86,7 @@ export function RegisterForm() {
       </button>
       <p className="text-center text-sm text-ink-2">
         Already have an account?{" "}
-        <Link href="/login" className="text-accent hover:underline">
+        <Link href="/login" className="text-link hover:underline">
           Log in
         </Link>
       </p>

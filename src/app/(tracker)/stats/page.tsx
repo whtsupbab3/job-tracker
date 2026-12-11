@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { BarList, ChartCard, ColumnChart, SegmentedBar, StatTile } from "@/components/charts";
-import { listApplications, listCvs, listEvents } from "@/lib/db";
+import { listApplications, listEvents } from "@/lib/db";
 import { computeStats } from "@/lib/stats";
 
 const pct = (r: number | null) => (r === null ? "—" : `${Math.round(r * 100)}%`);
 const FUNNEL_COLORS = ["var(--ord-1)", "var(--ord-2)", "var(--ord-3)", "var(--ord-4)", "var(--ord-5)"];
 
 export default async function StatsPage() {
-  const [apps, events, cvs] = await Promise.all([listApplications(), listEvents(), listCvs()]);
+  const [apps, events] = await Promise.all([listApplications(), listEvents()]);
 
   if (apps.length === 0) {
     return (
@@ -21,7 +21,7 @@ export default async function StatsPage() {
     );
   }
 
-  const s = computeStats(apps, events, cvs);
+  const s = computeStats(apps, events);
   const closedOther = apps.filter((a) => a.status === "Withdrawn" || a.status === "Ghosted").length;
   const offers = apps.filter((a) => a.status === "Offer" || a.status === "Accepted").length;
   const activeNoOffer = s.active - apps.filter((a) => a.status === "Offer").length;
@@ -86,32 +86,6 @@ export default async function StatsPage() {
           table={{ head: ["Week of", "Applications"], rows: s.perWeek.map((w) => [w.label, w.value]) }}
         >
           <ColumnChart data={s.perWeek} />
-        </ChartCard>
-
-        <ChartCard
-          title="Response rate by CV"
-          subtitle="Share of applications sent with each CV that got any reply (including rejections)"
-          table={{
-            head: ["CV", "Sent", "Heard back", "Rate"],
-            rows: s.byCv.map((c) => [c.label, c.used, c.responded, pct(c.rate)]),
-          }}
-        >
-          {s.byCv.length ? (
-            <BarList
-              max={1}
-              format={(v) => pct(v)}
-              rows={s.byCv.map((c) => ({
-                label: c.label,
-                value: c.rate ?? 0,
-                sub: `${c.used} sent`,
-                tooltip: `${c.responded} of ${c.used} heard back (${pct(c.rate)})`,
-              }))}
-            />
-          ) : (
-            <p className="text-sm text-ink-2">
-              Attach CVs to applications to compare versions. <Link href="/cvs" className="text-accent hover:underline">Upload a CV</Link>
-            </p>
-          )}
         </ChartCard>
 
         <ChartCard

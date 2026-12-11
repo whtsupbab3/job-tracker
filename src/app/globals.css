@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
   color-scheme: light;
   --page: #f9f9f9;
@@ -10,15 +12,16 @@
   --grid: #e7e7e7;
   --baseline: #c2c2c2;
   --border: rgba(11, 11, 11, 0.1);
-  --accent: #257de0;
+  --accent: #7a8ed8;
   --accent-ink: #ffffff;
-  --series-1: #257de0;
+  --link: #5468b8;
+  --series-1: #7a8ed8;
   /* ordinal ramp (funnel), light -> dark, lightest step still clears 2:1 */
-  --ord-1: #84b9f3;
-  --ord-2: #519ced;
-  --ord-3: #257de0;
-  --ord-4: #1b64be;
-  --ord-5: #0f4a96;
+  --ord-1: #a3b1e6;
+  --ord-2: #8e9fdf;
+  --ord-3: #7a8ed8;
+  --ord-4: #5f74c6;
+  --ord-5: #4559a8;
   --good: #0aac23;
   --good-ink: #006c10;
   --bad: #dc3c3d;
@@ -26,28 +29,28 @@
   --progress: #6a4ce2;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0b0b0b;
-    --surface: #191919;
-    --surface-2: #232323;
-    --ink: #efefef;
-    --ink-2: #9c9c9c;
-    --grid: #303030;
-    --baseline: #474747;
-    --border: rgba(255, 255, 255, 0.1);
-    --accent: #338ced;
-    --series-1: #338ced;
-    --ord-1: #1757ac;
-    --ord-2: #1b64be;
-    --ord-3: #2370cd;
-    --ord-4: #338ced;
-    --ord-5: #6aabf1;
-    --good-ink: #53c556;
-    --bad: #eb6263;
-    --progress: #9887ef;
-  }
+/* dark navy theme: set on <html> by the script in layout.tsx */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b1020;
+  --surface: #121a2e;
+  --surface-2: #1b2540;
+  --ink: #e8ecf8;
+  --ink-2: #98a2c0;
+  --grid: #243050;
+  --baseline: #3a4668;
+  --border: rgba(160, 180, 255, 0.13);
+  --accent: #7a8ed8;
+  --link: #a3b1e6;
+  --series-1: #7a8ed8;
+  --ord-1: #3d4f96;
+  --ord-2: #4f63b3;
+  --ord-3: #6378c8;
+  --ord-4: #7a8ed8;
+  --ord-5: #a3b1e6;
+  --good-ink: #53c556;
+  --bad: #eb6263;
+  --progress: #9887ef;
 }
 
 @theme inline {
@@ -61,6 +64,7 @@
   --color-line: var(--border);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-link: var(--link);
   --color-series-1: var(--series-1);
   --color-good: var(--good);
   --color-good-ink: var(--good-ink);

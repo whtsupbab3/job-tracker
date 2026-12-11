@@ -38,7 +38,7 @@ export default async function CvsPage() {
               <tr key={c.id}>
                 <td className="px-4 py-3 font-medium">{c.label}</td>
                 <td className="px-4 py-3">
-                  <a href={`/api/cvs/${c.id}`} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                  <a href={`/api/cvs/${c.id}`} target="_blank" rel="noreferrer" className="text-link hover:underline">
                     {c.original_name}
                   </a>
                   <span className="block text-xs text-ink-2">{formatSize(c.size)}</span>

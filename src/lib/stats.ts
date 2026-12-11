@@ -5,7 +5,7 @@ import {
   STATUSES,
   type Status,
 } from "./constants";
-import type { Application, CvWithUsage, StatusEvent } from "./db";
+import type { Application, StatusEvent } from "./db";
 
 export type Count = { label: string; value: number; hint?: string };
 
@@ -23,7 +23,6 @@ export type Stats = {
   funnel: Count[];
   byStatus: Count[];
   perWeek: { weekStart: string; label: string; value: number }[];
-  byCv: { label: string; used: number; responded: number; rate: number | null }[];
   byLocation: Count[];
 };
 
@@ -62,7 +61,6 @@ function topCounts(values: (string | null)[], limit: number, emptyLabel = "Not s
 export function computeStats(
   apps: Application[],
   events: StatusEvent[],
-  cvs: CvWithUsage[],
   now = new Date(),
 ): Stats {
   const eventsByApp = new Map<number, StatusEvent[]>();
@@ -121,15 +119,6 @@ export function computeStats(
     ],
     byStatus: STATUSES.map((s) => ({ label: s, value: statusCounts.get(s) ?? 0 })).filter((c) => c.value > 0),
     perWeek,
-    byCv: [
-      ...cvs.map((c) => ({ label: c.label, used: c.used, responded: c.responded, rate: ratio(c.responded, c.used) })),
-      ...(() => {
-        const without = submittedApps.filter((a) => a.cv_id === null);
-        if (without.length === 0) return [];
-        const r = without.filter((a) => RESPONSE_STATUSES.includes(a.status)).length;
-        return [{ label: "No CV attached", used: without.length, responded: r, rate: ratio(r, without.length) }];
-      })(),
-    ].filter((c) => c.used > 0),
     byLocation: topCounts(submittedApps.map((a) => a.location), 8),
   };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState } from "react";
 import { importCsv, uploadCv, type FormState } from "@/app/actions";
 import { CV_ACCEPT } from "@/lib/constants";
 
@@ -56,37 +56,57 @@ export function CvUploadForm() {
   );
 }
 
-export function ImportForm() {
-  const [state, action, pending] = useActionState(importCsv, undefined);
+/** "Import CSV" button: pick a .csv file and it imports right away. */
+export function ImportCsvButton({ className = "btn-ghost" }: { className?: string }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [state, action, pending] = useActionState(async (prev: FormState, fd: FormData) => {
+    const result = await importCsv(prev, fd);
+    formRef.current?.reset();
+    return result;
+  }, undefined);
+  const [dismissed, setDismissed] = useState<FormState>(undefined);
+
   return (
-    <form action={action} className="card space-y-4 p-5">
-      <div>
-        <label className="label" htmlFor="csv_file">
-          CSV file
-        </label>
-        <input id="csv_file" name="csv_file" type="file" accept=".csv,text/csv" className={fileInput} />
-      </div>
-      <div className="flex items-center gap-3 text-xs text-ink-2">
-        <span className="h-px flex-1 bg-grid" /> or paste it <span className="h-px flex-1 bg-grid" />
-      </div>
-      <div>
-        <label className="label" htmlFor="csv_text">
-          CSV text
-        </label>
-        <textarea
-          id="csv_text"
-          name="csv_text"
-          rows={8}
-          className="field font-mono text-xs"
-          placeholder={"Company,Position,Status,Next step,Applied on,Term,Location,Notes\nGoogle,Software Engineering Intern,Team matching,,2026-09-21,Summer 2027,Waterloo,"}
+    <form ref={formRef} action={action}>
+      <label
+        className={`${className} cursor-pointer whitespace-nowrap ${pending ? "pointer-events-none opacity-50" : ""}`}
+        title="Columns: Company (required), Position, Status, Next step, Applied on, Term, Location, Notes, Link"
+      >
+        <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
+          <path
+            d="M8 10V2.5M5 5.5l3-3 3 3M3 10.5v1A1.5 1.5 0 0 0 4.5 13h7a1.5 1.5 0 0 0 1.5-1.5v-1"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        {pending ? "Importing…" : "Import CSV"}
+        <input
+          name="csv_file"
+          type="file"
+          accept=".csv,text/csv"
+          className="sr-only"
+          disabled={pending}
+          onChange={(e) => e.currentTarget.files?.length && formRef.current?.requestSubmit()}
         />
-      </div>
-      <Feedback state={state} />
-      <div className="flex justify-end">
-        <button className="btn-primary" disabled={pending}>
-          {pending ? "Importing…" : "Import"}
-        </button>
-      </div>
+      </label>
+      {state && state !== dismissed && (
+        <div className="fixed right-4 bottom-4 z-30 flex max-w-sm items-start gap-2 rounded-lg bg-surface shadow-lg">
+          <div className="flex-1">
+            <Feedback state={state} />
+          </div>
+          <button
+            type="button"
+            onClick={() => setDismissed(state)}
+            aria-label="Dismiss"
+            className="mt-1.5 mr-1.5 grid size-6 place-items-center rounded text-ink-2 hover:bg-surface-2 hover:text-ink"
+          >
+            ×
+          </button>
+        </div>
+      )}
     </form>
   );
 }
