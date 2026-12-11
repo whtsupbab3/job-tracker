@@ -1,0 +1,15 @@
+# Local Postgres for development: `docker compose up -d` (port 5433)
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: tracker
+      POSTGRES_PASSWORD: tracker
+      POSTGRES_DB: job_tracker
+    ports:
+      - "5433:5432"   # 5433 on your machine, so it does not clash with other Postgres instances
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
