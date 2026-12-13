@@ -1,13 +1,48 @@
 import Link from "next/link";
 import { BarList, ChartCard, ColumnChart, SegmentedBar, StatTile } from "@/components/charts";
-import { listApplications, listEvents } from "@/lib/db";
+import { listApplications, listEvents, listFolders } from "@/lib/db";
 import { computeStats } from "@/lib/stats";
 
 const pct = (r: number | null) => (r === null ? "—" : `${Math.round(r * 100)}%`);
 const FUNNEL_COLORS = ["var(--ord-1)", "var(--ord-2)", "var(--ord-3)", "var(--ord-4)", "var(--ord-5)"];
 
-export default async function StatsPage() {
-  const [apps, events] = await Promise.all([listApplications(), listEvents()]);
+export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
+  const { folder: folderParam } = await searchParams;
+  const [everything, allEvents, folders] = await Promise.all([listApplications(), listEvents(), listFolders()]);
+  const folder = folders.find((f) => String(f.id) === folderParam);
+  const apps = folder ? everything.filter((a) => a.folder_id === folder.id) : everything;
+  const ids = new Set(apps.map((a) => a.id));
+  const events = folder ? allEvents.filter((e) => ids.has(e.application_id)) : allEvents;
+
+  const folderPicker = folders.length > 0 && (
+    <nav aria-label="Folder" className="flex flex-wrap gap-1.5">
+      {[{ id: undefined, name: "All folders" }, ...folders].map((f) => {
+        const active = f.id === folder?.id;
+        return (
+          <Link
+            key={f.id ?? "all"}
+            href={f.id ? `/stats?folder=${f.id}` : "/stats"}
+            aria-current={active ? "page" : undefined}
+            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+              active ? "border-ink bg-ink text-surface" : "border-line bg-surface text-ink-2 hover:text-ink"
+            }`}
+          >
+            {f.name}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  if (apps.length === 0 && folder) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Statistics</h1>
+        {folderPicker}
+        <p className="text-sm text-ink-2">No applications in {folder.name} yet.</p>
+      </div>
+    );
+  }
 
   if (apps.length === 0) {
     return (
@@ -30,11 +65,13 @@ export default async function StatsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Statistics</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Statistics{folder ? ` · ${folder.name}` : ""}</h1>
         <p className="mt-1 text-sm text-ink-2">
           {s.submitted} applications sent{s.wishlist ? `, ${s.wishlist} on the wishlist` : ""}.
         </p>
       </div>
+
+      {folderPicker}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
         <StatTile label="Applications sent" value={String(s.submitted)} />

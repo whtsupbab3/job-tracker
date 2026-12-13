@@ -39,7 +39,7 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-const COLUMN_ALIASES: Record<keyof Omit<ApplicationInput, "cv_id">, string[]> = {
+const COLUMN_ALIASES: Record<keyof Omit<ApplicationInput, "cv_id" | "folder_id">, string[]> = {
   company: ["company", "employer", "organization"],
   position: ["position", "role", "title", "job title", "job"],
   job_url: ["link", "url", "job link", "job url", "posting", "posting url"],
@@ -106,6 +106,7 @@ export function csvToApplications(text: string): ImportResult {
       location: val("location") || null,
       notes: val("notes") || null,
       cv_id: null,
+      folder_id: null,
       reached: (() => {
         const r = normalizeStatus(val("reached"));
         return isReachedStage(r) ? r : null;

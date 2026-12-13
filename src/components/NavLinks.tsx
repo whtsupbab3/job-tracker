@@ -1,23 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { logout } from "@/app/auth-actions";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 const LINKS = [
   { href: "/", label: "Applications" },
   { href: "/stats", label: "Statistics" },
-  { href: "/cvs", label: "CVs" },
 ];
 
 /** Highlights the current section (reads the URL at request time). */
 export function NavLinks({ username }: { username?: string | null }) {
-  return <NavLinksView pathname={usePathname()} username={username} />;
+  const pathname = usePathname();
+  const folder = useSearchParams().get("folder");
+  return <NavLinksView pathname={pathname} username={username} folder={pathname === "/" ? folder : null} />;
 }
 
 /** Unhighlighted version, used as the prerendered fallback. */
-export function NavLinksView({ pathname, username }: { pathname?: string; username?: string | null }) {
+export function NavLinksView({
+  pathname,
+  username,
+  folder,
+}: {
+  pathname?: string;
+  username?: string | null;
+  /** Open folder, so new applications land in it. */
+  folder?: string | null;
+}) {
   const isActive = (href: string) =>
     !pathname ? false : href === "/" ? pathname === "/" || pathname.startsWith("/applications") : pathname.startsWith(href);
 
@@ -42,7 +52,9 @@ export function NavLinksView({ pathname, username }: { pathname?: string; userna
       </nav>
 
       <div className="ml-auto flex shrink-0 items-center gap-3">
-        <Link href="/applications/new" className="btn-primary h-9 px-3 whitespace-nowrap shadow-sm">
+        <Link
+          href={folder && /^\d+$/.test(folder) ? `/applications/new?folder=${folder}` : "/applications/new"}
+          className="btn-primary h-9 px-3 whitespace-nowrap shadow-sm">
           <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
             <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" fill="none" />
           </svg>

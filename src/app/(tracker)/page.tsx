@@ -1,11 +1,13 @@
 import Form from "next/form";
 import Link from "next/link";
 import { ACTIVE_STATUSES, CLOSED_STATUSES, STATUSES, isStatus, reachedShort } from "@/lib/constants";
-import { listApplications, type Application } from "@/lib/db";
+import { listApplications, listFolders, type Application } from "@/lib/db";
+import { AllCheckbox, BulkBar, BulkSelectProvider, RowCheckbox } from "@/components/BulkSelect";
+import { FolderMenu, NewFolderButton } from "@/components/Folders";
 import { StatusSelect } from "@/components/StatusSelect";
 import { ImportCsvButton } from "@/components/UploadForms";
 
-type Search = { q?: string; status?: string; sort?: string; dir?: string };
+type Search = { q?: string; status?: string; sort?: string; dir?: string; folder?: string };
 type SortKey = "applied_on" | "company" | "status" | "term";
 
 const SORTS: Record<SortKey, (a: Application, b: Application) => number> = {
@@ -58,7 +60,17 @@ function SortHeader({
 
 export default async function ApplicationsPage({ searchParams }: PageProps<"/">) {
   const sp = (await searchParams) as Search;
-  const all = await listApplications();
+  const [everything, folders] = await Promise.all([listApplications(), listFolders()]);
+
+  // Folder: an id, "none" for unfiled, or nothing for all.
+  const folder = folders.find((f) => String(f.id) === sp.folder);
+  const unfiledView = sp.folder === "none";
+  const all = folder
+    ? everything.filter((a) => a.folder_id === folder.id)
+    : unfiledView
+      ? everything.filter((a) => a.folder_id === null)
+      : everything;
+  const unfiled = everything.filter((a) => a.folder_id === null).length;
 
   const q = sp.q?.trim().toLowerCase() ?? "";
   const statusFilter = sp.status ?? "";
@@ -94,7 +106,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
 
   const nextSteps = all.filter((a) => a.next_step && ACTIVE_STATUSES.concat("Wishlist").includes(a.status));
 
-  if (all.length === 0) {
+  if (everything.length === 0) {
     return (
       <div className="card mx-auto max-w-xl p-10 text-center">
         <h1 className="text-xl font-semibold">No applications yet</h1>
@@ -111,17 +123,63 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
     );
   }
 
+  const keepSort = { sort: sp.sort, dir: sp.dir };
+  const folderTabs = [
+    { key: "", label: "All", n: everything.length },
+    ...folders.map((f) => ({ key: String(f.id), label: f.name, n: f.count })),
+    ...(folders.length > 0 && unfiled > 0 ? [{ key: "none", label: "No folder", n: unfiled }] : []),
+  ];
+  const currentTab = folder ? String(folder.id) : unfiledView ? "none" : "";
+  const title = folder?.name ?? (unfiledView ? "No folder" : "Applications");
+
   return (
     <div className="space-y-6">
+      <nav aria-label="Folders" className="-mt-2 flex items-center gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)]">
+        {folderTabs.map((t) => {
+          const active = t.key === currentTab;
+          return (
+            <Link
+              key={t.key || "all"}
+              href={hrefWith(keepSort, { folder: t.key || undefined })}
+              aria-current={active ? "page" : undefined}
+              className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors ${
+                active ? "border-accent font-medium text-ink" : "border-transparent text-ink-2 hover:text-ink"
+              }`}
+            >
+              {t.key && t.key !== "none" && (
+                <svg viewBox="0 0 16 16" className={`size-4 ${active ? "text-accent" : ""}`} aria-hidden>
+                  <path
+                    d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.6l1.5 1.5h4.9A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+              {t.label}
+              <span className="text-xs tabular-nums text-ink-2">{t.n}</span>
+            </Link>
+          );
+        })}
+        <div className="shrink-0 py-1 pl-1">
+          <NewFolderButton />
+        </div>
+      </nav>
+
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Applications</h1>
+          <div className="flex items-center gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+            {folder && <FolderMenu id={folder.id} name={folder.name} count={folder.count} />}
+          </div>
           <p className="mt-1 text-sm text-ink-2">
             {counts.all} total · {counts.active} active · {counts.Rejected} rejected
           </p>
         </div>
         <div className="flex w-full gap-2 sm:w-auto">
           <Form action="/" className="flex min-w-0 flex-1 gap-2">
+            {sp.folder && <input type="hidden" name="folder" value={sp.folder} />}
             {statusFilter && <input type="hidden" name="status" value={statusFilter} />}
             <input
               name="q"
@@ -132,7 +190,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
             />
             <button className="btn-ghost">Search</button>
           </Form>
-          <ImportCsvButton />
+          <ImportCsvButton folderId={folder?.id} />
         </div>
       </div>
 
@@ -169,102 +227,128 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
         </section>
       )}
 
-      <div className="card overflow-hidden">
-        <table className="w-full table-fixed text-sm">
-          <thead className="border-b border-line bg-surface-2/50 text-left text-xs text-ink-2">
-            <tr>
-              <th className="w-[40%] px-4 py-3 font-medium sm:w-[34%]">
-                <SortHeader sp={sp} sortKey={sortKey} dir={dir} k="company">Company</SortHeader>
-              </th>
-              <th className="w-40 px-4 py-3 font-medium">
-                <SortHeader sp={sp} sortKey={sortKey} dir={dir} k="status">Status</SortHeader>
-              </th>
-              <th className="hidden w-32 px-4 py-3 font-medium sm:table-cell">
-                <SortHeader sp={sp} sortKey={sortKey} dir={dir} k="applied_on">Applied</SortHeader>
-              </th>
-              <th className="hidden px-4 py-3 font-medium lg:table-cell">
-                <SortHeader sp={sp} sortKey={sortKey} dir={dir} k="term">Term</SortHeader>
-              </th>
-              <th className="hidden px-4 py-3 font-medium md:table-cell">Location</th>
-              <th className="hidden px-4 py-3 font-medium xl:table-cell">CV</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {rows.map((a) => (
-              // The company link stretches over the whole row; controls inside sit above it (relative z-10).
-              <tr key={a.id} className="relative align-top transition-colors hover:bg-surface-2/60">
-                <td className="px-4 py-3">
-                  <Link
-                    href={`/applications/${a.id}`}
-                    className="font-medium after:absolute after:inset-0 after:content-['']"
-                  >
-                    {a.company}
-                  </Link>
-                  <span className="mt-0.5 block truncate text-ink-2" title={a.position || undefined}>
-                    {a.position || "—"}
-                    {a.job_url && (
+      <BulkSelectProvider key={JSON.stringify(sp)}>
+        <div className="card overflow-hidden">
+          <table className="w-full table-fixed text-sm">
+            <thead className="border-b border-line bg-surface-2/50 text-left text-xs text-ink-2">
+              <tr>
+                <th className="w-10 py-3 pr-0 pl-4">
+                  <AllCheckbox ids={rows.map((a) => a.id)} />
+                </th>
+                <th className="w-[40%] px-4 py-3 font-medium sm:w-[34%]">
+                  <SortHeader sp={sp} sortKey={sortKey} dir={dir} k="company">Company</SortHeader>
+                </th>
+                <th className="w-40 px-4 py-3 font-medium">
+                  <SortHeader sp={sp} sortKey={sortKey} dir={dir} k="status">Status</SortHeader>
+                </th>
+                <th className="hidden w-32 px-4 py-3 font-medium sm:table-cell">
+                  <SortHeader sp={sp} sortKey={sortKey} dir={dir} k="applied_on">Applied</SortHeader>
+                </th>
+                <th className="hidden px-4 py-3 font-medium lg:table-cell">
+                  <SortHeader sp={sp} sortKey={sortKey} dir={dir} k="term">Term</SortHeader>
+                </th>
+                <th className="hidden px-4 py-3 font-medium md:table-cell">Location</th>
+                <th className="hidden px-4 py-3 font-medium xl:table-cell">CV</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((a) => (
+                // The company link stretches over the whole row; controls inside sit above it (relative z-10).
+                <tr key={a.id} className="relative align-top transition-colors hover:bg-surface-2/60">
+                  <td className="py-3.5 pr-0 pl-4">
+                    <RowCheckbox id={a.id} label={a.company} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <Link
+                      href={`/applications/${a.id}`}
+                      className="font-medium after:absolute after:inset-0 after:content-['']"
+                    >
+                      {a.company}
+                    </Link>
+                    {!folder && !unfiledView && a.folder_name && (
+                      <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 align-[1px] text-[11px] text-ink-2">
+                        {a.folder_name}
+                      </span>
+                    )}
+                    <span className="mt-0.5 block truncate text-ink-2" title={a.position || undefined}>
+                      {a.position || "—"}
+                      {a.job_url && (
+                        <a
+                          href={a.job_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="relative z-10 ml-1.5 text-link hover:underline"
+                          title="Open job posting"
+                        >
+                          ↗
+                        </a>
+                      )}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="relative z-10 inline-block">
+                      <StatusSelect id={a.id} status={a.status} />
+                    </span>
+                    {CLOSED_STATUSES.includes(a.status) && a.reached && (
+                      <span className="mt-1 block pl-2 text-xs text-ink-2">{reachedShort(a.reached)}</span>
+                    )}
+                  </td>
+                  <td className="hidden px-4 py-3 whitespace-nowrap sm:table-cell">
+                    {a.applied_on ? (
+                      <>
+                        <span className="tabular-nums">{a.applied_on}</span>
+                        <span className="block text-xs text-ink-2">{daysAgo(a.applied_on)}</span>
+                      </>
+                    ) : (
+                      <span className="text-ink-2">—</span>
+                    )}
+                  </td>
+                  <td className="hidden truncate px-4 py-3 lg:table-cell">{a.term ?? <span className="text-ink-2">—</span>}</td>
+                  <td className="hidden truncate px-4 py-3 md:table-cell">{a.location ?? <span className="text-ink-2">—</span>}</td>
+                  <td className="hidden px-4 py-3 xl:table-cell">
+                    {a.cv_id ? (
                       <a
-                        href={a.job_url}
+                        href={`/api/cvs/${a.cv_id}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="relative z-10 ml-1.5 text-link hover:underline"
-                        title="Open job posting"
+                        title={a.cv_label ?? undefined}
+                        className="relative z-10 block truncate text-link hover:underline"
                       >
-                        ↗
+                        {a.cv_label}
                       </a>
+                    ) : (
+                      <span className="text-ink-2">—</span>
                     )}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <span className="relative z-10 inline-block">
-                    <StatusSelect id={a.id} status={a.status} />
-                  </span>
-                  {CLOSED_STATUSES.includes(a.status) && a.reached && (
-                    <span className="mt-1 block pl-2 text-xs text-ink-2">{reachedShort(a.reached)}</span>
-                  )}
-                </td>
-                <td className="hidden px-4 py-3 whitespace-nowrap sm:table-cell">
-                  {a.applied_on ? (
-                    <>
-                      <span className="tabular-nums">{a.applied_on}</span>
-                      <span className="block text-xs text-ink-2">{daysAgo(a.applied_on)}</span>
-                    </>
-                  ) : (
-                    <span className="text-ink-2">—</span>
-                  )}
-                </td>
-                <td className="hidden truncate px-4 py-3 lg:table-cell">{a.term ?? <span className="text-ink-2">—</span>}</td>
-                <td className="hidden truncate px-4 py-3 md:table-cell">{a.location ?? <span className="text-ink-2">—</span>}</td>
-                <td className="hidden px-4 py-3 xl:table-cell">
-                  {a.cv_id ? (
-                    <a
-                      href={`/api/cvs/${a.cv_id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      title={a.cv_label ?? undefined}
-                      className="relative z-10 block truncate text-link hover:underline"
-                    >
-                      {a.cv_label}
-                    </a>
-                  ) : (
-                    <span className="text-ink-2">—</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-ink-2">
-                  Nothing matches these filters.{" "}
-                  <Link href="/" className="text-link hover:underline">
-                    Clear filters
-                  </Link>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+                  </td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-ink-2">
+                    {all.length === 0 ? (
+                      <>
+                        This folder is empty. Add an application here, import a CSV, or tick applications in{" "}
+                        <Link href="/" className="text-link hover:underline">
+                          All
+                        </Link>{" "}
+                        and move them in.
+                      </>
+                    ) : (
+                      <>
+                        Nothing matches these filters.{" "}
+                        <Link href={hrefWith({}, { folder: sp.folder })} className="text-link hover:underline">
+                          Clear filters
+                        </Link>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <BulkBar folders={folders} currentFolder={folder?.id} />
+      </BulkSelectProvider>
     </div>
   );
 }

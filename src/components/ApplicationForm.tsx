@@ -4,14 +4,17 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveApplication } from "@/app/actions";
 import { CLOSED_STATUSES, CV_ACCEPT, REACHED_STAGES, STATUSES, cvVersionName, type Status } from "@/lib/constants";
-import type { Application, CvWithUsage } from "@/lib/db";
+import type { Application, CvWithUsage, Folder } from "@/lib/db";
 
 type Props = {
   application?: Application;
   cvs: CvWithUsage[];
+  folders: Folder[];
+  /** Preselected folder for a new application. */
+  folderId?: number;
 };
 
-export function ApplicationForm({ application: a, cvs }: Props) {
+export function ApplicationForm({ application: a, cvs, folders, folderId }: Props) {
   const [state, formAction, pending] = useActionState(saveApplication, undefined);
   // New applications default to uploading a tailored CV.
   const [cvChoice, setCvChoice] = useState(a ? (a.cv_id ? String(a.cv_id) : "none") : "upload");
@@ -120,6 +123,21 @@ export function ApplicationForm({ application: a, cvs }: Props) {
           </label>
           <input id="location" name="location" placeholder="Toronto" defaultValue={a?.location ?? ""} className="field" />
         </div>
+        {folders.length > 0 && (
+          <div>
+            <label className="label" htmlFor="folder_id">
+              Folder
+            </label>
+            <select id="folder_id" name="folder_id" defaultValue={a ? (a.folder_id ?? "") : (folderId ?? "")} className="field">
+              <option value="">No folder</option>
+              {folders.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </section>
 
       <section className="space-y-3 rounded-lg bg-surface-2 p-4">
@@ -210,7 +228,7 @@ export function ApplicationForm({ application: a, cvs }: Props) {
       )}
 
       <div className="flex items-center justify-end gap-2">
-        <Link href={a ? `/applications/${a.id}` : "/"} className="btn-ghost">
+        <Link href={a ? `/applications/${a.id}` : folderId ? `/?folder=${folderId}` : "/"} className="btn-ghost">
           Cancel
         </Link>
         <button type="submit" disabled={pending} className="btn-primary">

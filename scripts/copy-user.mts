@@ -56,16 +56,27 @@ try {
     cvIds.set(cv.id, rows[0].id);
   }
 
+  const folderIds = new Map<number, number>();
+  const folders = (await source.query("SELECT * FROM folders WHERE user_id = $1 ORDER BY id", [user])).rows;
+  for (const f of folders) {
+    const { rows } = await target.query(
+      "INSERT INTO folders (user_id, name, created_at) VALUES ($1, $2, $3) RETURNING id",
+      [user, f.name, f.created_at],
+    );
+    folderIds.set(f.id, rows[0].id);
+  }
+
   const appIds = new Map<number, number>();
   const apps = (await source.query("SELECT * FROM applications WHERE user_id = $1 ORDER BY id", [user])).rows;
   for (const a of apps) {
     const { rows } = await target.query(
       `INSERT INTO applications (company, position, job_url, status, next_step, applied_on, term, location, notes,
-         cv_id, reached, created_at, updated_at, user_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
+         cv_id, reached, created_at, updated_at, user_id, folder_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id`,
       [
         a.company, a.position, a.job_url, a.status, a.next_step, a.applied_on, a.term, a.location, a.notes,
         a.cv_id === null ? null : (cvIds.get(a.cv_id) ?? null), a.reached, a.created_at, a.updated_at, user,
+        a.folder_id === null ? null : (folderIds.get(a.folder_id) ?? null),
       ],
     );
     appIds.set(a.id, rows[0].id);
@@ -86,7 +97,7 @@ try {
 
   await target.query("COMMIT");
   console.log(
-    `Copied "${user}": ${apps.length} applications, ${cvs.length} CVs, ${events.length} history entries` +
+    `Copied "${user}": ${apps.length} applications, ${folders.length} folders, ${cvs.length} CVs, ${events.length} history entries` +
       (created.rowCount ? " (account created; same password as before)." : " (existing account kept)."),
   );
 } catch (err) {

@@ -22,6 +22,14 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
   if (!a) notFound();
 
   const details: [string, React.ReactNode][] = [
+    [
+      "Folder",
+      a.folder_id ? (
+        <Link href={`/?folder=${a.folder_id}`} className="text-link hover:underline">
+          {a.folder_name}
+        </Link>
+      ) : null,
+    ],
     ["Applied on", a.applied_on],
     ["Term", a.term],
     ["Location", a.location],
@@ -45,8 +53,8 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <Link href="/" className="text-sm text-ink-2 hover:text-ink">
-        ← All applications
+      <Link href={a.folder_id ? `/?folder=${a.folder_id}` : "/"} className="text-sm text-ink-2 hover:text-ink">
+        ← {a.folder_name ?? "All applications"}
       </Link>
 
       {saved && (

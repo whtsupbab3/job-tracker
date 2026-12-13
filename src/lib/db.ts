@@ -19,6 +19,8 @@ export type Cv = {
 
 export type CvWithUsage = Cv & { used: number; responded: number };
 
+export type Folder = { id: number; name: string; count: number };
+
 export type Application = {
   id: number;
   company: string;
@@ -33,6 +35,8 @@ export type Application = {
   cv_id: number | null;
   cv_label: string | null;
   reached: ReachedStage | null;
+  folder_id: number | null;
+  folder_name: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -57,6 +61,7 @@ export type ApplicationInput = {
   notes: string | null;
   cv_id: number | null;
   reached: ReachedStage | null;
+  folder_id: number | null;
 };
 
 /* ------------------------------------------------------------ connection */
@@ -184,9 +189,10 @@ export async function createUser(username: string, passwordHash: string): Promis
 // Everything below is scoped to requireUser(), so users only touch their own rows.
 
 const APP_SELECT = `
-  SELECT a.*, c.label AS cv_label
+  SELECT a.*, c.label AS cv_label, f.name AS folder_name
   FROM applications a
   LEFT JOIN cvs c ON c.id = a.cv_id
+  LEFT JOIN folders f ON f.id = a.folder_id
 `;
 
 export async function listApplications(): Promise<Application[]> {
@@ -231,6 +237,16 @@ export async function listCvs(): Promise<CvWithUsage[]> {
   );
 }
 
+export async function listFolders(): Promise<Folder[]> {
+  const me = await requireUser();
+  return query<Folder>(
+    `SELECT f.id, f.name, COUNT(a.id)::int AS count
+     FROM folders f LEFT JOIN applications a ON a.folder_id = f.id
+     WHERE f.user_id = $1 GROUP BY f.id ORDER BY f.created_at, f.id`,
+    [me],
+  );
+}
+
 /** CV with file bytes. */
 export async function getCvFile(id: number): Promise<(Cv & { data: Buffer }) | undefined> {
   const me = await requireUser();
@@ -260,9 +276,11 @@ export async function deleteCvRow(id: number) {
 
 const noon = (date: string) => `${date}T12:00:00.000Z`;
 
-// Drops a CV id that isn't the user's.
+// Drop a CV/folder id that isn't the user's.
 const OWNED_CV = (cvParam: string, userParam: string) =>
   `(SELECT id FROM cvs WHERE id = ${cvParam} AND user_id = ${userParam})`;
+const OWNED_FOLDER = (folderParam: string, userParam: string) =>
+  `(SELECT id FROM folders WHERE id = ${folderParam} AND user_id = ${userParam})`;
 
 async function insertApplicationWith(
   c: PoolClient,
@@ -273,8 +291,8 @@ async function insertApplicationWith(
   const {
     rows: [{ id }],
   } = await c.query<{ id: number }>(
-    `INSERT INTO applications (company, position, job_url, status, next_step, applied_on, term, location, notes, cv_id, reached, user_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ${OWNED_CV("$10::int", "$12")}, $11, $12) RETURNING id`,
+    `INSERT INTO applications (company, position, job_url, status, next_step, applied_on, term, location, notes, cv_id, reached, user_id, folder_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ${OWNED_CV("$10::int", "$12")}, $11, $12, ${OWNED_FOLDER("$13::int", "$12")}) RETURNING id`,
     [
       input.company,
       input.position,
@@ -288,6 +306,7 @@ async function insertApplicationWith(
       input.cv_id,
       input.reached,
       me,
+      input.folder_id,
     ],
   );
   const event = (status: Status, at: string, isImported = false) =>
@@ -337,7 +356,8 @@ export async function updateApplicationRow(id: number, input: ApplicationInput) 
     if (!rows[0]) throw new Error("Application not found");
     await c.query(
       `UPDATE applications SET company = $1, position = $2, job_url = $3, status = $4, next_step = $5, applied_on = $6,
-         term = $7, location = $8, notes = $9, cv_id = ${OWNED_CV("$10::int", "$13")}, reached = $11, updated_at = now()
+         term = $7, location = $8, notes = $9, cv_id = ${OWNED_CV("$10::int", "$13")}, reached = $11,
+         folder_id = ${OWNED_FOLDER("$14::int", "$13")}, updated_at = now()
        WHERE id = $12 AND user_id = $13`,
       [
         input.company,
@@ -353,6 +373,7 @@ export async function updateApplicationRow(id: number, input: ApplicationInput) 
         input.reached,
         id,
         me,
+        input.folder_id,
       ],
     );
     if (rows[0].status !== input.status) {
@@ -385,4 +406,50 @@ export async function setStatusRow(id: number, status: Status) {
 export async function deleteApplicationRow(id: number) {
   const me = await requireUser();
   await query(`DELETE FROM applications WHERE id = $1 AND user_id = $2`, [id, me]);
+}
+
+/* ---------------------------------------------------------------- folders */
+
+const FOLDER_TAKEN = "23505"; // unique_violation on (user_id, lower(name))
+
+export async function insertFolder(name: string): Promise<number> {
+  const me = await requireUser();
+  try {
+    const [row] = await query<{ id: number }>(`INSERT INTO folders (user_id, name) VALUES ($1, $2) RETURNING id`, [me, name]);
+    return row.id;
+  } catch (err) {
+    if ((err as { code?: string }).code === FOLDER_TAKEN) throw new Error(`You already have a folder called "${name}".`);
+    throw err;
+  }
+}
+
+export async function renameFolderRow(id: number, name: string) {
+  const me = await requireUser();
+  try {
+    await query(`UPDATE folders SET name = $1 WHERE id = $2 AND user_id = $3`, [name, id, me]);
+  } catch (err) {
+    if ((err as { code?: string }).code === FOLDER_TAKEN) throw new Error(`You already have a folder called "${name}".`);
+    throw err;
+  }
+}
+
+export async function deleteFolderRow(id: number) {
+  const me = await requireUser();
+  await query(`DELETE FROM folders WHERE id = $1 AND user_id = $2`, [id, me]);
+}
+
+/** Moves applications into a folder, or out of any folder with null. */
+export async function moveApplicationsRow(ids: number[], folderId: number | null) {
+  const me = await requireUser();
+  const clean = ids.filter(Number.isSafeInteger);
+  if (clean.length === 0) return;
+  if (folderId !== null) {
+    const [owned] = await query(`SELECT 1 FROM folders WHERE id = $1 AND user_id = $2`, [folderId, me]);
+    if (!owned) throw new Error("Folder not found.");
+  }
+  await query(`UPDATE applications SET folder_id = $1, updated_at = now() WHERE id = ANY($2::int[]) AND user_id = $3`, [
+    folderId,
+    clean,
+    me,
+  ]);
 }

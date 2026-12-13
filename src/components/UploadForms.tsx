@@ -57,7 +57,7 @@ export function CvUploadForm() {
 }
 
 /** "Import CSV" button: pick a .csv file and it imports right away. */
-export function ImportCsvButton({ className = "btn-ghost" }: { className?: string }) {
+export function ImportCsvButton({ className = "btn-ghost", folderId }: { className?: string; folderId?: number }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState(async (prev: FormState, fd: FormData) => {
     const result = await importCsv(prev, fd);
@@ -68,6 +68,7 @@ export function ImportCsvButton({ className = "btn-ghost" }: { className?: strin
 
   return (
     <form ref={formRef} action={action}>
+      {folderId && <input type="hidden" name="folder_id" value={folderId} />}
       <label
         className={`${className} cursor-pointer whitespace-nowrap ${pending ? "pointer-events-none opacity-50" : ""}`}
         title="Columns: Company (required), Position, Status, Next step, Applied on, Term, Location, Notes, Link"

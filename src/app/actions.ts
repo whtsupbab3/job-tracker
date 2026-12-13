@@ -9,8 +9,12 @@ import { cvVersionName, isReachedStage, isStatus, type Status } from "@/lib/cons
 import {
   deleteApplicationRow,
   deleteCvRow,
+  deleteFolderRow,
   importApplications,
   insertApplication,
+  insertFolder,
+  moveApplicationsRow,
+  renameFolderRow,
   setStatusRow,
   updateApplicationRow,
   type ApplicationInput,
@@ -23,6 +27,19 @@ export type FormState = { error?: string; message?: string } | undefined;
 function text(fd: FormData, key: string): string | null {
   const v = fd.get(key);
   return typeof v === "string" && v.trim() ? v.trim() : null;
+}
+
+/** Folder id from the form, or null for "no folder". */
+function folderId(fd: FormData): number | null {
+  const v = text(fd, "folder_id");
+  return v && /^\d+$/.test(v) ? Number(v) : null;
+}
+
+function folderName(fd: FormData): string {
+  const name = text(fd, "name")?.replace(/\s+/g, " ");
+  if (!name) throw new Error("Give the folder a name.");
+  if (name.length > 60) throw new Error("Keep folder names under 60 characters.");
+  return name;
 }
 
 function errorMessage(err: unknown) {
@@ -73,6 +90,7 @@ async function readApplication(fd: FormData): Promise<ApplicationInput> {
       const r = text(fd, "reached");
       return isReachedStage(r) ? r : null;
     })(),
+    folder_id: folderId(fd),
   };
 }
 
@@ -87,7 +105,8 @@ export async function saveApplication(_prev: FormState, fd: FormData): Promise<F
     return { error: errorMessage(err) };
   }
   revalidatePath("/", "layout");
-  redirect(id ? `/applications/${id}?saved=1` : "/");
+  const folder = folderId(fd);
+  redirect(id ? `/applications/${id}?saved=1` : folder ? `/?folder=${folder}` : "/");
 }
 
 export async function changeStatus(id: number, status: Status) {
@@ -133,7 +152,8 @@ export async function importCsv(_prev: FormState, fd: FormData): Promise<FormSta
 
     const { rows, skipped, unknownStatuses } = csvToApplications(await file.text());
     if (rows.length === 0) return { error: "No rows with a company name were found." };
-    await importApplications(rows);
+    const folder = folderId(fd);
+    await importApplications(rows.map((r) => ({ ...r, folder_id: folder })));
     revalidatePath("/", "layout");
 
     const notes = [
@@ -145,4 +165,58 @@ export async function importCsv(_prev: FormState, fd: FormData): Promise<FormSta
   } catch (err) {
     return { error: errorMessage(err) };
   }
+}
+
+/* ---------------------------------------------------------------- folders */
+
+export async function createFolder(_prev: FormState, fd: FormData): Promise<FormState> {
+  await requireUser();
+  let id: number;
+  try {
+    id = await insertFolder(folderName(fd));
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+  revalidatePath("/", "layout");
+  redirect(`/?folder=${id}`);
+}
+
+export async function renameFolder(id: number, _prev: FormState, fd: FormData): Promise<FormState> {
+  await requireUser();
+  try {
+    await renameFolderRow(id, folderName(fd));
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+  revalidatePath("/", "layout");
+  return { message: "Renamed." };
+}
+
+export async function deleteFolder(id: number) {
+  await requireUser();
+  await deleteFolderRow(id);
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
+/** Bulk move. folder: an id, null for "no folder", or { name } to create one first. */
+export async function moveToFolder(ids: number[], folder: number | null | { name: string }): Promise<FormState> {
+  await requireUser();
+  try {
+    if (!Array.isArray(ids) || !ids.every(Number.isSafeInteger)) throw new Error("Nothing selected.");
+    let target: number | null;
+    if (folder !== null && typeof folder === "object") {
+      const fd = new FormData();
+      fd.set("name", folder.name);
+      target = await insertFolder(folderName(fd));
+    } else {
+      if (folder !== null && !Number.isSafeInteger(folder)) throw new Error("Folder not found.");
+      target = folder;
+    }
+    await moveApplicationsRow(ids, target);
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+  revalidatePath("/", "layout");
+  return { message: `Moved ${ids.length} application${ids.length === 1 ? "" : "s"}.` };
 }
