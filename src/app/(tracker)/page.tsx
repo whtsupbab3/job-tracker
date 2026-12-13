@@ -164,6 +164,12 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
         <div className="shrink-0 py-1 pl-1">
           <NewFolderButton />
         </div>
+        <div className="ml-auto shrink-0 py-1">
+          <ImportCsvButton
+            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+            folderId={folder?.id}
+          />
+        </div>
       </nav>
 
       <div className="grid gap-6 md:grid-cols-[1fr_17rem] md:gap-10">
@@ -175,13 +181,10 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
             </div>
           )}
         </div>
-        <div className="flex flex-col justify-between gap-5 border-l border-rule">
-          <p className="pt-0.5 pl-4 text-[15px] leading-snug">
-            {counts.all} application{counts.all === 1 ? "" : "s"}, {counts.active} still active and {counts.Rejected}{" "}
-            rejected.
-          </p>
-          <ImportCsvButton className="btn-block w-full" folderId={folder?.id} />
-        </div>
+        <p className="self-end border-l border-rule py-1 pl-4 text-[15px] leading-snug">
+          {counts.all} application{counts.all === 1 ? "" : "s"}, {counts.active} still active and {counts.Rejected}{" "}
+          rejected.
+        </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">

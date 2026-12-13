@@ -3,7 +3,7 @@
 // Each action checks the session itself (via db.ts): actions are public POST endpoints.
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/auth";
+import { currentUser, requireUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { cvVersionName, isReachedStage, isStatus, type Status } from "@/lib/constants";
 import {
@@ -21,6 +21,7 @@ import {
 } from "@/lib/db";
 import { isRealFile, saveCv } from "@/lib/files";
 import { csvToApplications, normalizeDate } from "@/lib/csv";
+import { scrapePosting, type PostingInfo } from "@/lib/scrape";
 
 export type FormState = { error?: string; message?: string } | undefined;
 
@@ -213,4 +214,22 @@ export async function moveToFolder(ids: number[], folder: number | null | { name
   }
   revalidatePath("/", "layout");
   return { message: `Moved ${ids.length} application${ids.length === 1 ? "" : "s"}.` };
+}
+
+const lookups = new Map<string, number[]>();
+
+export async function lookupPosting(url: string): Promise<PostingInfo> {
+  try {
+    const user = await currentUser();
+    if (!user) return {};
+    const now = Date.now();
+    const recent = (lookups.get(user) ?? []).filter((t) => now - t < 60_000);
+    if (recent.length >= 20) return {};
+    lookups.set(user, [...recent, now]);
+    const parsed = new URL(String(url));
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return {};
+    return await scrapePosting(parsed.href);
+  } catch {
+    return {};
+  }
 }

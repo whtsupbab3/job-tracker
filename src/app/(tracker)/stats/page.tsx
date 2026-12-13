@@ -64,18 +64,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
 
   return (
     <div className="space-y-8">
-      <div className="grid gap-6 md:grid-cols-[1fr_17rem] md:gap-10">
-        <h1 className="page-title sm:text-6xl">{folder ? folder.name : "Statistics"}</h1>
-        <div className="flex flex-col justify-between gap-5 border-l border-rule">
-          <p className="pt-0.5 pl-4 text-[15px] leading-snug">
-            {s.submitted} applications sent{s.wishlist ? `, ${s.wishlist} on the wishlist` : ""}.
-          </p>
-          <Link href={folder ? `/?folder=${folder.id}` : "/"} className="btn-block w-full">
-            See applications
-            <span aria-hidden>→</span>
-          </Link>
-        </div>
-      </div>
+      <h1 className="page-title sm:text-6xl">{folder ? folder.name : "Statistics"}</h1>
 
       {folderPicker}
 

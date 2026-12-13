@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
-import { saveApplication } from "@/app/actions";
+import { useActionState, useRef, useState, useTransition } from "react";
+import { lookupPosting, saveApplication } from "@/app/actions";
 import { CLOSED_STATUSES, CV_ACCEPT, REACHED_STAGES, STATUSES, cvVersionName, type Status } from "@/lib/constants";
 import type { Application, CvWithUsage, Folder } from "@/lib/db";
 
@@ -26,6 +26,34 @@ export function ApplicationForm({ application: a, cvs, folders, folderId }: Prop
     setCvLabel(cvVersionName(v("company"), v("applied_on") || today, v("position")));
   };
 
+  const [lookingUp, startLookup] = useTransition();
+  const [lookupNote, setLookupNote] = useState("");
+  const lastLookup = useRef(a?.job_url ?? "");
+  const lookUp = (input: HTMLInputElement) => {
+    const form = input.form;
+    const url = input.value.trim();
+    const field = (name: string) => form?.elements.namedItem(name) as HTMLInputElement | null;
+    if (!form || !url || url === lastLookup.current || field("company")?.value.trim()) return;
+    if (!/^https?:\/\/\S+\.\S+/i.test(url)) return;
+    lastLookup.current = url;
+    startLookup(async () => {
+      let res: Awaited<ReturnType<typeof lookupPosting>> = {};
+      try {
+        res = await lookupPosting(url);
+      } catch {}
+      const filled: string[] = [];
+      for (const key of ["company", "position", "term", "location"] as const) {
+        const el = field(key);
+        if (res[key] && el && !el.value.trim()) {
+          el.value = res[key];
+          filled.push(key);
+        }
+      }
+      if (filled.length) syncCvLabel(form);
+      setLookupNote(filled.length ? `Filled ${filled.join(", ")} from the posting.` : "");
+    });
+  };
+
   return (
     <form
       action={formAction}
@@ -47,7 +75,17 @@ export function ApplicationForm({ application: a, cvs, folders, folderId }: Prop
             defaultValue={a?.job_url ?? ""}
             className="field"
             autoFocus={!a}
+            onBlur={(e) => lookUp(e.currentTarget)}
+            onPaste={(e) => {
+              const input = e.currentTarget;
+              setTimeout(() => lookUp(input));
+            }}
           />
+          {(lookingUp || lookupNote) && (
+            <p className="mt-1.5 text-xs text-ink-2" aria-live="polite">
+              {lookingUp ? "Looking up the posting…" : lookupNote}
+            </p>
+          )}
         </div>
         <div>
           <label className="label" htmlFor="company">
