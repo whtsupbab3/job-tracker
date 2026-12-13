@@ -9,11 +9,11 @@ import {
 
 export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
-  const username = await verifySessionToken(token);
-  if (username) {
+  const session = await verifySessionToken(token);
+  if (session) {
     const response = NextResponse.next();
     if (token && shouldRenew(token)) {
-      response.cookies.set(SESSION_COOKIE, await createSessionToken(username), sessionCookieOptions);
+      response.cookies.set(SESSION_COOKIE, await createSessionToken(session.username, session.issuedAt), sessionCookieOptions);
     }
     return response;
   }
@@ -37,5 +37,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!welcome$|login$|register$|_next/static|_next/image|favicon\\.ico|icon\\.svg).*)"],
+  matcher: ["/((?!(?:welcome|login|register|check-email|verify|forgot|reset)$|_next/static|_next/image|favicon\\.ico|icon\\.svg).*)"],
 };

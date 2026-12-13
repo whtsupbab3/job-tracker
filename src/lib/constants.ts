@@ -113,3 +113,4 @@ export function reachedShort(value: string | null): string | null {
 
 export const USERNAME_PATTERN = /^[a-z0-9_-]{3,32}$/;
 export const MIN_PASSWORD_LENGTH = 5;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

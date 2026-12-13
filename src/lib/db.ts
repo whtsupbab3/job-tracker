@@ -1,11 +1,7 @@
-import { Pool, types, type PoolClient } from "pg";
+import type { PoolClient } from "pg";
 import { requireUser } from "./auth";
 import type { ReachedStage, Status } from "./constants";
-import { SCHEMA_SQL } from "./schema";
-
-types.setTypeParser(1082, (v) => v);
-types.setTypeParser(1184, (v) => new Date(v).toISOString());
-types.setTypeParser(20, (v) => Number(v));
+import { query, transaction } from "./pg";
 
 export type Cv = {
   id: number;
@@ -62,118 +58,6 @@ export type ApplicationInput = {
   reached: ReachedStage | null;
   folder_id: number | null;
 };
-
-declare global {
-  var __jobTrackerPg: { url: string; pool: Pool } | undefined;
-  var __jobTrackerSchema: { sql: string; done: Promise<void> } | undefined;
-}
-
-function pool(): Pool {
-  const url = process.env.DATABASE_URL;
-  if (!url) {
-    throw new Error("DATABASE_URL is not set. Copy .env.example to .env.local and point it at your Postgres database.");
-  }
-  const cached = globalThis.__jobTrackerPg;
-  if (cached?.url === url) return cached.pool;
-  if (cached) {
-    void cached.pool.end().catch(() => {});
-    globalThis.__jobTrackerSchema = undefined;
-  }
-  const created = new Pool({ connectionString: url, max: Number(process.env.DATABASE_POOL_MAX ?? 5) });
-  globalThis.__jobTrackerPg = { url, pool: created };
-  return created;
-}
-
-function explainConnectionError(err: unknown): unknown {
-  const codes = [err, ...(err instanceof AggregateError ? err.errors : [])].map(
-    (e) => (e as { code?: string } | null)?.code,
-  );
-  if (codes.some((c) => c === "ECONNREFUSED" || c === "ENOTFOUND" || c === "ETIMEDOUT")) {
-    let where = "the database in DATABASE_URL";
-    try {
-      const u = new URL(process.env.DATABASE_URL ?? "");
-      where = `${u.hostname}:${u.port || 5432}`;
-    } catch {}
-    return new Error(
-      `Can't reach Postgres at ${where}. Is it running? For local development start it with: docker compose up -d`,
-      { cause: err },
-    );
-  }
-  return err;
-}
-
-function ready(): Promise<void> {
-  if (globalThis.__jobTrackerSchema?.sql === SCHEMA_SQL) return globalThis.__jobTrackerSchema.done;
-  const done = (async () => {
-    const client = await pool()
-      .connect()
-      .catch((err) => {
-        throw explainConnectionError(err);
-      });
-    try {
-      await client.query("BEGIN");
-      await client.query("SELECT pg_advisory_xact_lock(727274)");
-      await client.query(SCHEMA_SQL);
-      await client.query("COMMIT");
-    } catch (err) {
-      await client.query("ROLLBACK").catch(() => {});
-      throw err;
-    } finally {
-      client.release();
-    }
-  })().catch((err) => {
-    globalThis.__jobTrackerSchema = undefined;
-    throw err;
-  });
-  globalThis.__jobTrackerSchema = { sql: SCHEMA_SQL, done };
-  return done;
-}
-
-type Executor = Pool | PoolClient;
-
-async function query<T>(sql: string, params: unknown[] = [], ex?: Executor): Promise<T[]> {
-  await ready();
-  const result = await (ex ?? pool()).query(sql, params);
-  return result.rows as T[];
-}
-
-async function transaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
-  await ready();
-  const client = await pool().connect();
-  try {
-    await client.query("BEGIN");
-    const result = await fn(client);
-    await client.query("COMMIT");
-    return result;
-  } catch (err) {
-    await client.query("ROLLBACK").catch(() => {});
-    throw err;
-  } finally {
-    client.release();
-  }
-}
-
-export async function findPasswordHash(username: string): Promise<string | undefined> {
-  const [row] = await query<{ password_hash: string }>(`SELECT password_hash FROM users WHERE username = $1`, [username]);
-  return row?.password_hash;
-}
-
-export async function createUser(username: string, passwordHash: string): Promise<boolean> {
-  return transaction(async (c) => {
-    await c.query("SELECT pg_advisory_xact_lock(727275)");
-    const inserted = await c.query(
-      `INSERT INTO users (username, password_hash) VALUES ($1, $2) ON CONFLICT (username) DO NOTHING`,
-      [username, passwordHash],
-    );
-    if (inserted.rowCount === 0) return false;
-    const { rows } = await c.query<{ n: number }>(`SELECT count(*)::int AS n FROM users`);
-    if (rows[0].n === 1) {
-      await c.query(`UPDATE cvs SET user_id = $1 WHERE user_id IS NULL`, [username]);
-      await c.query(`UPDATE applications SET user_id = $1 WHERE user_id IS NULL`, [username]);
-    }
-    return true;
-  });
-}
 
 const APP_SELECT = `
   SELECT a.*, c.label AS cv_label, f.name AS folder_name

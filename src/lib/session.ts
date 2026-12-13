@@ -35,14 +35,31 @@ function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | null {
   }
 }
 
-const payload = (username: string, expires: number) => new TextEncoder().encode(`jt2.${username}.${expires}`);
+export type Session = { username: string; issuedAt: number };
 
-export async function createSessionToken(username: string): Promise<string> {
+// "user.issued.expires.sig"; older "user.expires.sig" tokens count as issued at 0.
+function parse(token: string) {
+  const parts = token.split(".");
+  if (parts.length === 4) {
+    const [username, issued, expires, sig] = parts;
+    if (!/^\d+$/.test(issued) || !/^\d+$/.test(expires)) return null;
+    return { username, issuedAt: Number(issued), expires: Number(expires), sig, data: `jt3.${username}.${issued}.${expires}` };
+  }
+  if (parts.length === 3) {
+    const [username, expires, sig] = parts;
+    if (!/^\d+$/.test(expires)) return null;
+    return { username, issuedAt: 0, expires: Number(expires), sig, data: `jt2.${username}.${expires}` };
+  }
+  return null;
+}
+
+/** Renewals keep the original login time, so a password change still ends them. */
+export async function createSessionToken(username: string, issuedAt = Date.now()): Promise<string> {
   const k = await key();
   if (!k) throw new Error("SESSION_SECRET is not set");
   const expires = Date.now() + SESSION_MAX_AGE_SECONDS * 1000;
-  const sig = await crypto.subtle.sign("HMAC", k, payload(username, expires));
-  return `${username}.${expires}.${toBase64Url(sig)}`;
+  const sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(`jt3.${username}.${issuedAt}.${expires}`));
+  return `${username}.${issuedAt}.${expires}.${toBase64Url(sig)}`;
 }
 
 export const sessionCookieOptions = {
@@ -54,19 +71,16 @@ export const sessionCookieOptions = {
 };
 
 export function shouldRenew(token: string): boolean {
-  const expires = Number(token.split(".")[1]);
-  return expires - Date.now() < SESSION_MAX_AGE_SECONDS * 1000 - RENEW_AFTER_MS;
+  const t = parse(token);
+  return !!t && t.expires - Date.now() < SESSION_MAX_AGE_SECONDS * 1000 - RENEW_AFTER_MS;
 }
 
-export async function verifySessionToken(token: string | undefined): Promise<string | null> {
-  if (!token) return null;
-  const [username, expiresText, sigText, extra] = token.split(".");
-  if (extra !== undefined || !username || !/^\d+$/.test(expiresText ?? "") || !sigText) return null;
-  const expires = Number(expiresText);
-  if (expires < Date.now()) return null;
+export async function verifySessionToken(token: string | undefined): Promise<Session | null> {
+  const t = token ? parse(token) : null;
+  if (!t || !t.username || !t.sig || t.expires < Date.now()) return null;
   const k = await key();
-  const sig = fromBase64Url(sigText);
+  const sig = fromBase64Url(t.sig);
   if (!k || !sig) return null;
-  const valid = await crypto.subtle.verify("HMAC", k, sig, payload(username, expires));
-  return valid ? username : null;
+  const valid = await crypto.subtle.verify("HMAC", k, sig, new TextEncoder().encode(t.data));
+  return valid ? { username: t.username, issuedAt: t.issuedAt } : null;
 }

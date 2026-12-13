@@ -62,18 +62,26 @@ export function NavLinksView({
           <span className="hidden sm:inline">Add application</span>
         </Link>
 
-        <ThemeToggle className={onChrome} />
+        <span className="hidden sm:block">
+          <ThemeToggle className={onChrome} />
+        </span>
 
         {username && (
           <>
-            <span
-              className="hidden size-9 place-items-center rounded-full bg-white/10 text-sm font-medium text-chrome-ink uppercase sm:grid"
-              title={username}
-              aria-hidden
+            <Link
+              href="/account"
+              title="Account"
+              className="flex items-center gap-2 rounded-full transition-colors hover:bg-white/10 sm:pr-3"
             >
-              {username[0]}
-            </span>
-            <span className="hidden pr-1 text-sm text-chrome-ink/80 lg:inline">{username}</span>
+              <span
+                className="grid size-9 place-items-center rounded-full bg-white/10 text-sm font-medium text-chrome-ink uppercase"
+                aria-hidden
+              >
+                {username[0]}
+              </span>
+              <span className="hidden text-sm text-chrome-ink/80 lg:inline">{username}</span>
+              <span className="sr-only">Account</span>
+            </Link>
             <form action={logout}>
               <button title="Log out" aria-label="Log out" className={`grid size-9 place-items-center rounded-full transition-colors ${onChrome}`}>
                 <svg viewBox="0 0 20 20" className="size-[18px]" aria-hidden>
