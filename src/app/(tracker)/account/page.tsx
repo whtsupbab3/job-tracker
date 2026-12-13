@@ -1,16 +1,14 @@
 import { notFound } from "next/navigation";
-import { EmailForm, PasswordForm } from "@/components/AccountForms";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { requireUser } from "@/lib/auth";
-import { getUser, pendingEmail } from "@/lib/users";
+import { getUser } from "@/lib/users";
 
 export const metadata = { title: "Account · Job Tracker" };
 
 export default async function AccountPage() {
   const me = await requireUser();
-  const [user, pending] = await Promise.all([getUser(me), pendingEmail(me)]);
+  const user = await getUser(me);
   if (!user) notFound();
-  const confirmed = user.email && user.email_verified_at ? user.email : null;
 
   return (
     <div className="space-y-10">
@@ -21,37 +19,23 @@ export default async function AccountPage() {
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="card space-y-5 p-6">
-          <div>
-            <h2 className="text-lg font-medium">Email</h2>
-            <p className="mt-1 text-sm text-ink-2">
-              {confirmed ? (
-                <>
-                  <span className="text-ink">{confirmed}</span> · confirmed. Used to reset your password.
-                </>
-              ) : (
-                "No email yet. Add one so you can reset your password if you forget it."
-              )}
-            </p>
-            {pending && pending !== confirmed && (
-              <p className="mt-2 text-sm text-ink-2">
-                Waiting for you to confirm <span className="text-ink">{pending}</span>. Check that inbox.
-              </p>
+      <div className="grid gap-6">
+        <section className="card p-6">
+          <h2 className="text-lg font-medium">Google account</h2>
+          <p className="mt-1 text-sm text-ink-2">
+            {user.google_sub && user.email ? (
+              <>
+                You sign in with <span className="text-ink">{user.email}</span>.
+              </>
+            ) : (
+              <>
+                Sign in with the Google account for <span className="text-ink">{user.email ?? "your email"}</span> to link it.
+              </>
             )}
-          </div>
-          <EmailForm current={confirmed} />
+          </p>
         </section>
 
-        <section className="card space-y-5 p-6">
-          <div>
-            <h2 className="text-lg font-medium">Password</h2>
-            <p className="mt-1 text-sm text-ink-2">Changing it logs you out on other devices.</p>
-          </div>
-          <PasswordForm />
-        </section>
-
-        <section className="card flex items-center justify-between gap-4 p-6 md:col-span-2">
+        <section className="card flex items-center justify-between gap-4 p-6">
           <div>
             <h2 className="text-lg font-medium">Appearance</h2>
             <p className="mt-1 text-sm text-ink-2">Switch between the light and dark theme.</p>

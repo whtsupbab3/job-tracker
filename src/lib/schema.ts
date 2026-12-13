@@ -54,19 +54,11 @@ export const SCHEMA_SQL = `
   ALTER TABLE users ADD COLUMN IF NOT EXISTS email text;
   ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at timestamptz;
   ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at timestamptz;
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub text UNIQUE;
+  ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
 
-  CREATE TABLE IF NOT EXISTS auth_tokens (
-    token_hash text        PRIMARY KEY,
-    username   text        NOT NULL REFERENCES users(username) ON DELETE CASCADE,
-    purpose    text        NOT NULL,
-    email      text,
-    created_at timestamptz NOT NULL DEFAULT now(),
-    expires_at timestamptz NOT NULL,
-    used_at    timestamptz
-  );
 
   CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(lower(email)) WHERE email_verified_at IS NOT NULL;
-  CREATE INDEX IF NOT EXISTS idx_tokens_user ON auth_tokens(username);
   CREATE INDEX IF NOT EXISTS idx_events_app ON status_events(application_id);
   CREATE INDEX IF NOT EXISTS idx_apps_cv ON applications(cv_id);
   CREATE INDEX IF NOT EXISTS idx_apps_user ON applications(user_id);

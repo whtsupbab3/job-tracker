@@ -29,10 +29,10 @@ try {
   await target.query("BEGIN");
 
   const created = await target.query(
-    `INSERT INTO users (username, password_hash, created_at, email, email_verified_at, password_changed_at)
-     VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (username) DO NOTHING`,
+    `INSERT INTO users (username, password_hash, created_at, email, email_verified_at, password_changed_at, google_sub)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (username) DO NOTHING`,
     [account.username, account.password_hash, account.created_at, account.email ?? null,
-     account.email_verified_at ?? null, account.password_changed_at ?? null],
+     account.email_verified_at ?? null, account.password_changed_at ?? null, account.google_sub ?? null],
   );
   const existing = (
     await target.query(

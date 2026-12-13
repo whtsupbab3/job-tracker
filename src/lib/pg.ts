@@ -71,7 +71,7 @@ function ready(): Promise<void> {
   return done;
 }
 
-type Executor = Pool | PoolClient;
+export type Executor = Pool | PoolClient;
 
 export async function query<T>(sql: string, params: unknown[] = [], ex?: Executor): Promise<T[]> {
   await ready();

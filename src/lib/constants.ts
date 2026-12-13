@@ -111,6 +111,3 @@ export function reachedShort(value: string | null): string | null {
   return REACHED_STAGES.find((s) => s.value === value)?.short ?? null;
 }
 
-export const USERNAME_PATTERN = /^[a-z0-9_-]{3,32}$/;
-export const MIN_PASSWORD_LENGTH = 5;
-export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

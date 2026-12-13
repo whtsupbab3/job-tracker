@@ -37,5 +37,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!(?:welcome|login|register|check-email|verify|forgot|reset)$|_next/static|_next/image|favicon\\.ico|icon\\.svg).*)"],
+  matcher: ["/((?!(?:welcome|login|register|auth/google(?:/callback)?)$|_next/static|_next/image|favicon\\.ico|icon\\.svg).*)"],
 };
