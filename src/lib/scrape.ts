@@ -4,7 +4,7 @@ import https from "node:https";
 import net from "node:net";
 import zlib from "node:zlib";
 
-export type PostingInfo = { company?: string; position?: string; term?: string; location?: string };
+export type PostingInfo = { company?: string; position?: string; location?: string };
 
 const TIMEOUT_MS = 8000;
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -127,7 +127,7 @@ function meta(html: string, key: string): string | undefined {
   return undefined;
 }
 
-type JobLd = { title?: unknown; hiringOrganization?: unknown; description?: unknown; jobLocation?: unknown; jobLocationType?: unknown };
+type JobLd = { title?: unknown; hiringOrganization?: unknown; jobLocation?: unknown; jobLocationType?: unknown };
 
 const field = (o: unknown, key: string): unknown => (o && typeof o === "object" ? (o as Record<string, unknown>)[key] : undefined);
 
@@ -165,22 +165,6 @@ function jsonLd(html: string): JobLd | undefined {
       const hit = findJobPosting(JSON.parse(m[1].trim()));
       if (hit) return hit;
     } catch {}
-  }
-  return undefined;
-}
-
-const SEASONS: Record<string, string> = { summer: "Summer", fall: "Fall", autumn: "Fall", winter: "Winter", spring: "Spring" };
-
-const TERM_RE = /\b(?:(summer|fall|autumn|winter|spring)\s*[-–,]?\s*(?:20(\d{2})|'(\d{2}))|20(\d{2})\s*[-–]?\s*(summer|fall|autumn|winter|spring))\b/gi;
-const GRADUATION = /(graduat|degree|class of|complet|enrolled|finish)[^.;\n]{0,60}$/i;
-
-/** "Summer 2027"-style term; in body text, skips dates that are about graduating. */
-export function findTerm(text: string | undefined, strict = false): string | undefined {
-  if (!text) return undefined;
-  for (const m of text.matchAll(TERM_RE)) {
-    if (strict && GRADUATION.test(text.slice(Math.max(0, m.index - 80), m.index))) continue;
-    const season = SEASONS[(m[1] ?? m[5]).toLowerCase()];
-    return `${season} 20${m[2] ?? m[3] ?? m[4]}`;
   }
   return undefined;
 }
@@ -232,7 +216,6 @@ export async function scrapePosting(raw: string): Promise<PostingInfo> {
   const url = new URL(raw);
   const known = ats(url);
   const info: PostingInfo = {};
-  let description: string | undefined;
 
   try {
     if (known?.kind === "greenhouse" && known.id) {
@@ -247,20 +230,17 @@ export async function scrapePosting(raw: string): Promise<PostingInfo> {
     } else if (known?.kind === "lever" && known.id) {
       const job = (await getJson(`https://api.lever.co/v0/postings/${encodeURIComponent(known.slug)}/${encodeURIComponent(known.id)}`)) as {
         text?: string;
-        descriptionPlain?: string;
         categories?: { location?: string };
       };
       info.position = clean(job.text);
       info.location = clean(job.categories?.location);
-      description = job.descriptionPlain?.slice(0, 20000);
     } else if (known?.kind === "ashby" && known.id) {
       const board = (await getJson(`https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(known.slug)}`)) as {
-        jobs?: { id?: string; title?: string; descriptionPlain?: string; location?: string }[];
+        jobs?: { id?: string; title?: string; location?: string }[];
       };
       const job = board.jobs?.find((j) => j.id === known.id);
       info.position = clean(job?.title);
       info.location = clean(job?.location);
-      description = job?.descriptionPlain?.slice(0, 20000);
     }
   } catch {}
 
@@ -275,7 +255,6 @@ export async function scrapePosting(raw: string): Promise<PostingInfo> {
           const org = ld.hiringOrganization;
           info.company ??= clean(typeof org === "string" ? org : (org as { name?: unknown } | undefined)?.name);
           info.location ??= ldLocation(ld);
-          description ??= typeof ld.description === "string" ? ld.description.slice(0, 20000) : undefined;
         }
         const siteName = meta(html, "og:site_name");
         const titles = [meta(html, "og:title"), meta(html, "twitter:title"), clean(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1])];
@@ -289,13 +268,11 @@ export async function scrapePosting(raw: string): Promise<PostingInfo> {
         if (!info.company && siteName && !/linkedin|indeed|glassdoor|greenhouse|lever|workday|ashby/i.test(siteName)) {
           info.company = siteName.replace(/\s*(careers?|jobs?)\s*$/i, "").trim() || undefined;
         }
-        description ??= meta(html, "og:description") ?? meta(html, "description");
       }
     } catch {}
   }
 
   if (!info.company && known) info.company = titleCase(known.slug);
 
-  info.term = findTerm(info.position) ?? findTerm(description && decode(description.replace(/<[^>]*>/g, " ")), true);
   return info;
 }

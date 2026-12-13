@@ -80,7 +80,6 @@ async function readApplication(fd: FormData): Promise<ApplicationInput> {
     status,
     next_step: text(fd, "next_step"),
     applied_on: appliedOn ?? (!text(fd, "id") && status !== "Wishlist" ? new Date().toISOString().slice(0, 10) : null),
-    term: text(fd, "term"),
     location: text(fd, "location"),
     notes: text(fd, "notes"),
     cv_id: cvId,

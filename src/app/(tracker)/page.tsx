@@ -8,13 +8,12 @@ import { StatusSelect } from "@/components/StatusSelect";
 import { ImportCsvButton } from "@/components/UploadForms";
 
 type Search = { q?: string; status?: string; sort?: string; dir?: string; folder?: string };
-type SortKey = "applied_on" | "company" | "status" | "term";
+type SortKey = "applied_on" | "company" | "status";
 
 const SORTS: Record<SortKey, (a: Application, b: Application) => number> = {
   applied_on: (a, b) => (a.applied_on ?? "").localeCompare(b.applied_on ?? ""),
   company: (a, b) => a.company.localeCompare(b.company, undefined, { sensitivity: "base" }),
   status: (a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status),
-  term: (a, b) => (a.term ?? "").localeCompare(b.term ?? ""),
 };
 
 function hrefWith(current: Search, patch: Partial<Search>) {
@@ -85,7 +84,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
     .filter((a) =>
       !q
         ? true
-        : [a.company, a.position, a.location, a.term, a.notes, a.next_step]
+        : [a.company, a.position, a.location, a.notes, a.next_step]
             .filter(Boolean)
             .some((v) => v!.toLowerCase().includes(q)),
     )
@@ -251,9 +250,6 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
                 <th className="hidden w-32 px-4 py-3 font-medium sm:table-cell">
                   <SortHeader sp={sp} sortKey={sortKey} dir={dir} k="applied_on">Applied</SortHeader>
                 </th>
-                <th className="hidden px-4 py-3 font-medium lg:table-cell">
-                  <SortHeader sp={sp} sortKey={sortKey} dir={dir} k="term">Term</SortHeader>
-                </th>
                 <th className="hidden px-4 py-3 font-medium md:table-cell">Location</th>
                 <th className="hidden px-4 py-3 font-medium xl:table-cell">CV</th>
               </tr>
@@ -272,11 +268,6 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
                     >
                       {a.company}
                     </Link>
-                    {!folder && !unfiledView && a.folder_name && (
-                      <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 align-[1px] text-[11px] text-ink-2">
-                        {a.folder_name}
-                      </span>
-                    )}
                     <span className="mt-0.5 block truncate text-ink-2" title={a.position || undefined}>
                       {a.position || "—"}
                       {a.job_url && (
@@ -310,7 +301,6 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
                       <span className="text-ink-2">—</span>
                     )}
                   </td>
-                  <td className="hidden truncate px-4 py-3 lg:table-cell">{a.term ?? <span className="text-ink-2">—</span>}</td>
                   <td className="hidden truncate px-4 py-3 md:table-cell">{a.location ?? <span className="text-ink-2">—</span>}</td>
                   <td className="hidden px-4 py-3 xl:table-cell">
                     {a.cv_id ? (

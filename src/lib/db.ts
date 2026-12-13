@@ -51,7 +51,6 @@ export type ApplicationInput = {
   status: Status;
   next_step: string | null;
   applied_on: string | null;
-  term: string | null;
   location: string | null;
   notes: string | null;
   cv_id: number | null;
@@ -159,8 +158,8 @@ async function insertApplicationWith(
   const {
     rows: [{ id }],
   } = await c.query<{ id: number }>(
-    `INSERT INTO applications (company, position, job_url, status, next_step, applied_on, term, location, notes, cv_id, reached, user_id, folder_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ${OWNED_CV("$10::int", "$12")}, $11, $12, ${OWNED_FOLDER("$13::int", "$12")}) RETURNING id`,
+    `INSERT INTO applications (company, position, job_url, status, next_step, applied_on, location, notes, cv_id, reached, user_id, folder_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, ${OWNED_CV("$9::int", "$11")}, $10, $11, ${OWNED_FOLDER("$12::int", "$11")}) RETURNING id`,
     [
       input.company,
       input.position,
@@ -168,7 +167,6 @@ async function insertApplicationWith(
       input.status,
       input.next_step,
       input.applied_on,
-      input.term,
       input.location,
       input.notes,
       input.cv_id,
@@ -222,9 +220,9 @@ export async function updateApplicationRow(id: number, input: ApplicationInput) 
     if (!rows[0]) throw new Error("Application not found");
     await c.query(
       `UPDATE applications SET company = $1, position = $2, job_url = $3, status = $4, next_step = $5, applied_on = $6,
-         term = $7, location = $8, notes = $9, cv_id = ${OWNED_CV("$10::int", "$13")}, reached = $11,
-         folder_id = ${OWNED_FOLDER("$14::int", "$13")}, updated_at = now()
-       WHERE id = $12 AND user_id = $13`,
+         location = $7, notes = $8, cv_id = ${OWNED_CV("$9::int", "$12")}, reached = $10,
+         folder_id = ${OWNED_FOLDER("$13::int", "$12")}, updated_at = now()
+       WHERE id = $11 AND user_id = $12`,
       [
         input.company,
         input.position,
@@ -232,7 +230,6 @@ export async function updateApplicationRow(id: number, input: ApplicationInput) 
         input.status,
         input.next_step,
         input.applied_on,
-        input.term,
         input.location,
         input.notes,
         input.cv_id,

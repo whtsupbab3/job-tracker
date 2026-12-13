@@ -30,7 +30,6 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
       ) : null,
     ],
     ["Applied on", a.applied_on],
-    ["Term", a.term],
     ["Location", a.location],
     [
       "CV",

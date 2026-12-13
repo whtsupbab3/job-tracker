@@ -42,7 +42,7 @@ export function ApplicationForm({ application: a, cvs, folders, folderId }: Prop
         res = await lookupPosting(url);
       } catch {}
       const filled: string[] = [];
-      for (const key of ["company", "position", "term", "location"] as const) {
+      for (const key of ["company", "position", "location"] as const) {
         const el = field(key);
         if (res[key] && el && !el.value.trim()) {
           el.value = res[key];
@@ -141,18 +141,7 @@ export function ApplicationForm({ application: a, cvs, folders, folderId }: Prop
             className="field"
           />
         </div>
-        <div>
-          <label className="label" htmlFor="term">
-            Term
-          </label>
-          <input id="term" name="term" placeholder="Summer 2027" defaultValue={a?.term ?? ""} className="field" list="terms" />
-          <datalist id="terms">
-            {["Summer 2027", "Fall 2027", "Winter 2027", "Winter 2028", "Full-time"].map((t) => (
-              <option key={t} value={t} />
-            ))}
-          </datalist>
-        </div>
-        <div>
+        <div className={folders.length > 0 ? undefined : "sm:col-span-2"}>
           <label className="label" htmlFor="location">
             Location
           </label>
