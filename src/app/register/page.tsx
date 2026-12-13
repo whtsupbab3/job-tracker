@@ -8,7 +8,7 @@ export const metadata = { title: "Sign up · Job Tracker" };
 export default async function RegisterPage() {
   if (await currentUser()) redirect("/");
   return (
-    <AuthCard subtitle="Create an account. Your applications and CVs are visible only to you.">
+    <AuthCard title="Start tracking your search." subtitle="Create an account. Your applications and CVs are visible only to you.">
       <RegisterForm />
     </AuthCard>
   );

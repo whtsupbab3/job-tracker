@@ -1,7 +1,10 @@
 "use client";
 
-/** Switches between light and dark themes and remembers the choice. */
-export function ThemeToggle() {
+export function ThemeToggle({
+  className = "text-ink-2 hover:bg-surface-2 hover:text-ink",
+}: {
+  className?: string;
+}) {
   function toggle() {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
@@ -16,9 +19,8 @@ export function ThemeToggle() {
       onClick={toggle}
       title="Switch theme"
       aria-label="Switch between light and dark theme"
-      className="grid size-9 place-items-center rounded-md text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+      className={`grid size-9 place-items-center rounded-full transition-colors ${className}`}
     >
-      {/* moon in light mode, sun in dark mode */}
       <svg viewBox="0 0 20 20" className="size-[18px] dark:hidden" aria-hidden>
         <path
           d="M16 12.5A6.5 6.5 0 0 1 7.5 4a6.5 6.5 0 1 0 8.5 8.5Z"

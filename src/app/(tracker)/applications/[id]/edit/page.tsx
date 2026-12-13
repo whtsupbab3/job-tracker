@@ -14,7 +14,7 @@ export default async function EditApplicationPage({ params }: PageProps<"/applic
         <Link href={`/applications/${application.id}`} className="text-sm text-ink-2 hover:text-ink">
           ← {application.company}
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Edit application</h1>
+        <h1 className="page-title mt-3">Edit application</h1>
       </div>
       <ApplicationForm application={application} cvs={cvs} folders={folders} />
     </div>

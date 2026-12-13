@@ -1,6 +1,3 @@
-// Copies the old SQLite data (data/tracker.db + data/uploads) into an existing
-// account in Postgres. Skips if that account already has data.
-//   npm run db:import-sqlite -- --user <username> [path/to/tracker.db]
 
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
@@ -59,7 +56,6 @@ try {
 
   await client.query("BEGIN");
 
-  // New ids: old ones may clash with other accounts.
   const cvIds = new Map<number, number>();
   const appIds = new Map<number, number>();
   for (const cv of all("SELECT * FROM cvs ORDER BY id")) {

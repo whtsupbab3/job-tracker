@@ -1,7 +1,6 @@
 import { isReachedStage, normalizeStatus, type Status } from "./constants";
 import type { ApplicationInput } from "./db";
 
-/** RFC 4180-style CSV parser. */
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -52,7 +51,6 @@ const COLUMN_ALIASES: Record<keyof Omit<ApplicationInput, "cv_id" | "folder_id">
   reached: ["got as far as", "furthest stage", "stage reached", "reached", "rejected after"],
 };
 
-/** 2026-9-21 | 2026-09-21 | 9/21/2026 → YYYY-MM-DD, else null. */
 export function normalizeDate(raw: string): string | null {
   const s = raw.trim();
   if (!s) return null;
@@ -66,7 +64,6 @@ export function normalizeDate(raw: string): string | null {
 
 export type ImportResult = { rows: ApplicationInput[]; skipped: number; unknownStatuses: string[] };
 
-/** Maps rows below the first header row with a "Company" column. */
 export function csvToApplications(text: string): ImportResult {
   const table = parseCsv(text);
   const headerIdx = table.findIndex((r) => r.some((c) => COLUMN_ALIASES.company.includes(c.trim().toLowerCase())));

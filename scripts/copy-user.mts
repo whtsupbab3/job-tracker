@@ -44,7 +44,6 @@ try {
     fail(`"${user}" already has ${existing.apps} applications and ${existing.cvs} CVs in the target. Nothing copied.`);
   }
 
-  // New ids in the target; map old -> new.
   const cvIds = new Map<number, number>();
   const cvs = (await source.query("SELECT * FROM cvs WHERE user_id = $1 ORDER BY id", [user])).rows;
   for (const cv of cvs) {

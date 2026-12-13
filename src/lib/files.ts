@@ -12,7 +12,6 @@ export function isRealFile(v: FormDataEntryValue | null): v is File {
   return typeof v === "object" && v !== null && v.size > 0;
 }
 
-/** Validates and stores a CV; returns its id. Throws user-facing errors. */
 export async function saveCv(file: File, label: string): Promise<number> {
   const ext = path.extname(file.name).toLowerCase();
   if (!ALLOWED[ext]) throw new Error("CV must be a PDF, DOC or DOCX file.");

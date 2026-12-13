@@ -37,7 +37,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
   if (apps.length === 0 && folder) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Statistics</h1>
+        <h1 className="page-title">Statistics</h1>
         {folderPicker}
         <p className="text-sm text-ink-2">No applications in {folder.name} yet.</p>
       </div>
@@ -46,10 +46,10 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
 
   if (apps.length === 0) {
     return (
-      <div className="card mx-auto max-w-xl p-10 text-center">
-        <h1 className="text-xl font-semibold">No statistics yet</h1>
-        <p className="mt-2 text-sm text-ink-2">Add or import applications and your numbers will show up here.</p>
-        <Link href="/applications/new" className="btn-primary mt-6">
+      <div className="max-w-2xl py-10">
+        <h1 className="page-title">No statistics yet.</h1>
+        <p className="mt-4 text-lg text-ink-2">Add or import applications and your numbers will show up here.</p>
+        <Link href="/applications/new" className="btn-primary mt-8">
           Add application
         </Link>
       </div>
@@ -63,12 +63,18 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
   const weeksWithData = s.perWeek.reduce((sum, w) => sum + w.value, 0);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Statistics{folder ? ` · ${folder.name}` : ""}</h1>
-        <p className="mt-1 text-sm text-ink-2">
-          {s.submitted} applications sent{s.wishlist ? `, ${s.wishlist} on the wishlist` : ""}.
-        </p>
+    <div className="space-y-8">
+      <div className="grid gap-6 md:grid-cols-[1fr_17rem] md:gap-10">
+        <h1 className="page-title sm:text-6xl">{folder ? folder.name : "Statistics"}</h1>
+        <div className="flex flex-col justify-between gap-5 border-l border-rule">
+          <p className="pt-0.5 pl-4 text-[15px] leading-snug">
+            {s.submitted} applications sent{s.wishlist ? `, ${s.wishlist} on the wishlist` : ""}.
+          </p>
+          <Link href={folder ? `/?folder=${folder.id}` : "/"} className="btn-block w-full">
+            See applications
+            <span aria-hidden>→</span>
+          </Link>
+        </div>
       </div>
 
       {folderPicker}

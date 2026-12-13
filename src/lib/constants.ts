@@ -1,4 +1,3 @@
-// Shared with client code: no Node imports.
 
 export const STATUSES = [
   "Wishlist",
@@ -16,7 +15,6 @@ export const STATUSES = [
 
 export type Status = (typeof STATUSES)[number];
 
-/** Still in play. */
 export const ACTIVE_STATUSES: readonly Status[] = [
   "Applied",
   "OA",
@@ -26,7 +24,6 @@ export const ACTIVE_STATUSES: readonly Status[] = [
   "Offer",
 ];
 
-/** Pipeline order; terminal statuses have none. */
 export const STAGE_RANK: Partial<Record<Status, number>> = {
   Wishlist: 0,
   Applied: 1,
@@ -38,7 +35,6 @@ export const STAGE_RANK: Partial<Record<Status, number>> = {
   Accepted: 6,
 };
 
-/** Statuses that mean the company replied. */
 export const RESPONSE_STATUSES: readonly Status[] = [
   "OA",
   "Interviewing",
@@ -69,7 +65,6 @@ export function isStatus(value: unknown): value is Status {
   return typeof value === "string" && (STATUSES as readonly string[]).includes(value);
 }
 
-/** Maps loose spreadsheet values to a status. */
 export function normalizeStatus(raw: string): Status | null {
   const s = raw.trim().toLowerCase();
   if (!s) return null;
@@ -92,15 +87,12 @@ export function normalizeStatus(raw: string): Status | null {
 export const CV_ACCEPT = ".pdf,.doc,.docx";
 export const CV_MAX_BYTES = 10 * 1024 * 1024;
 
-/** "Company – YYYY-MM-DD – Position" */
 export function cvVersionName(company: string, date: string, position: string): string {
   return [company.trim(), date.trim(), position.trim()].filter(Boolean).join(" – ");
 }
 
-/** Ended without an offer. */
 export const CLOSED_STATUSES: readonly Status[] = ["Rejected", "Withdrawn", "Ghosted"];
 
-/** Furthest stage reached, set by hand (e.g. rejected after interviews). */
 export const REACHED_STAGES = [
   { value: "OA", label: "Online assessment", short: "after OA" },
   { value: "Interviewing", label: "Interviews", short: "after interviews" },
@@ -119,6 +111,5 @@ export function reachedShort(value: string | null): string | null {
   return REACHED_STAGES.find((s) => s.value === value)?.short ?? null;
 }
 
-/** Account rules (form + server). */
 export const USERNAME_PATTERN = /^[a-z0-9_-]{3,32}$/;
 export const MIN_PASSWORD_LENGTH = 5;

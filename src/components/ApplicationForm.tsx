@@ -10,17 +10,14 @@ type Props = {
   application?: Application;
   cvs: CvWithUsage[];
   folders: Folder[];
-  /** Preselected folder for a new application. */
   folderId?: number;
 };
 
 export function ApplicationForm({ application: a, cvs, folders, folderId }: Props) {
   const [state, formAction, pending] = useActionState(saveApplication, undefined);
-  // New applications default to uploading a tailored CV.
   const [cvChoice, setCvChoice] = useState(a ? (a.cv_id ? String(a.cv_id) : "none") : "upload");
   const today = new Date().toISOString().slice(0, 10);
   const [status, setStatus] = useState<Status>(a?.status ?? "Applied");
-  // Auto-name "Company – date – Position" until edited.
   const [cvLabel, setCvLabel] = useState("");
   const [cvLabelEdited, setCvLabelEdited] = useState(false);
   const syncCvLabel = (form: HTMLFormElement) => {

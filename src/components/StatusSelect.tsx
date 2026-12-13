@@ -5,7 +5,6 @@ import { changeStatus } from "@/app/actions";
 import { STATUSES, STATUS_TONE, type Status } from "@/lib/constants";
 import { TONE_DOT } from "./StatusBadge";
 
-/** Inline status picker. */
 export function StatusSelect({ id, status }: { id: number; status: Status }) {
   const [optimistic, setOptimistic] = useOptimistic(status);
   const [pending, startTransition] = useTransition();

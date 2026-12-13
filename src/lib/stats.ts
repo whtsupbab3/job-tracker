@@ -10,7 +10,7 @@ import type { Application, StatusEvent } from "./db";
 export type Count = { label: string; value: number; hint?: string };
 
 export type Stats = {
-  submitted: number; // everything except Wishlist
+  submitted: number;
   wishlist: number;
   active: number;
   responded: number;
@@ -32,7 +32,6 @@ function ratio(n: number, d: number) {
   return d === 0 ? null : n / d;
 }
 
-/** Furthest stage ever reached. */
 function furthestRank(app: Application, events: StatusEvent[]): number {
   let best = Math.max(STAGE_RANK[app.status] ?? 1, app.reached ? (STAGE_RANK[app.reached] ?? 0) : 0);
   for (const e of events) best = Math.max(best, STAGE_RANK[e.status] ?? 0);
@@ -41,7 +40,7 @@ function furthestRank(app: Application, events: StatusEvent[]): number {
 
 function mondayOf(dateIso: string): Date {
   const d = new Date(`${dateIso.slice(0, 10)}T00:00:00Z`);
-  const dow = (d.getUTCDay() + 6) % 7; // 0 = Monday
+  const dow = (d.getUTCDay() + 6) % 7;
   return new Date(d.getTime() - dow * DAY);
 }
 
@@ -78,7 +77,6 @@ export function computeStats(
   const reachedInterview = ranks.filter((r) => r >= 3).length;
   const offers = ranks.filter((r) => r >= 5).length;
 
-  // Last 12 weeks, including this one.
   const WEEKS = 12;
   const thisMonday = mondayOf(now.toISOString());
   const perWeek = Array.from({ length: WEEKS }, (_, i) => {

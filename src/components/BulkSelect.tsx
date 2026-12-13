@@ -68,7 +68,6 @@ export function AllCheckbox({ ids }: { ids: number[] }) {
   );
 }
 
-/** Floating bar shown while rows are selected. */
 export function BulkBar({ folders, currentFolder }: { folders: { id: number; name: string }[]; currentFolder?: number }) {
   const { selected, clear } = useSelection();
   const [pending, startTransition] = useTransition();
@@ -93,7 +92,6 @@ export function BulkBar({ folders, currentFolder }: { folders: { id: number; nam
 
   return (
     <>
-    {/* Room under the table so the bar never covers the last row. */}
     <div className="h-16" aria-hidden />
     <div className="fixed bottom-4 left-1/2 z-30 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-2 pl-4 shadow-lg">
       <span className="text-sm font-medium">{selected.size} selected</span>

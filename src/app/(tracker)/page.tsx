@@ -62,7 +62,6 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
   const sp = (await searchParams) as Search;
   const [everything, folders] = await Promise.all([listApplications(), listFolders()]);
 
-  // Folder: an id, "none" for unfiled, or nothing for all.
   const folder = folders.find((f) => String(f.id) === sp.folder);
   const unfiledView = sp.folder === "none";
   const all = folder
@@ -108,12 +107,12 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
 
   if (everything.length === 0) {
     return (
-      <div className="card mx-auto max-w-xl p-10 text-center">
-        <h1 className="text-xl font-semibold">No applications yet</h1>
-        <p className="mt-2 text-sm text-ink-2">
+      <div className="max-w-2xl py-10">
+        <h1 className="page-title">No applications yet.</h1>
+        <p className="mt-4 text-lg text-ink-2">
           Add your first one with the job link and the CV you sent, or import your existing spreadsheet.
         </p>
-        <div className="mt-6 flex justify-center gap-2">
+        <div className="mt-8 flex flex-wrap gap-2">
           <Link href="/applications/new" className="btn-primary">
             Add application
           </Link>
@@ -133,7 +132,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
   const title = folder?.name ?? (unfiledView ? "No folder" : "Applications");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <nav aria-label="Folders" className="-mt-2 flex items-center gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)]">
         {folderTabs.map((t) => {
           const active = t.key === currentTab;
@@ -167,48 +166,53 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
         </div>
       </nav>
 
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-            {folder && <FolderMenu id={folder.id} name={folder.name} count={folder.count} />}
-          </div>
-          <p className="mt-1 text-sm text-ink-2">
-            {counts.all} total · {counts.active} active · {counts.Rejected} rejected
-          </p>
+      <div className="grid gap-6 md:grid-cols-[1fr_17rem] md:gap-10">
+        <div className="flex items-end gap-1">
+          <h1 className="page-title sm:text-6xl">{title}</h1>
+          {folder && (
+            <div className="pb-2">
+              <FolderMenu id={folder.id} name={folder.name} count={folder.count} />
+            </div>
+          )}
         </div>
-        <div className="flex w-full gap-2 sm:w-auto">
-          <Form action="/" className="flex min-w-0 flex-1 gap-2">
-            {sp.folder && <input type="hidden" name="folder" value={sp.folder} />}
-            {statusFilter && <input type="hidden" name="status" value={statusFilter} />}
-            <input
-              name="q"
-              defaultValue={sp.q}
-              placeholder="Search company, role, notes…"
-              className="field sm:w-72"
-              aria-label="Search applications"
-            />
-            <button className="btn-ghost">Search</button>
-          </Form>
-          <ImportCsvButton folderId={folder?.id} />
+        <div className="flex flex-col justify-between gap-5 border-l border-rule">
+          <p className="pt-0.5 pl-4 text-[15px] leading-snug">
+            {counts.all} application{counts.all === 1 ? "" : "s"}, {counts.active} still active and {counts.Rejected}{" "}
+            rejected.
+          </p>
+          <ImportCsvButton className="btn-block w-full" folderId={folder?.id} />
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
-        {chips.map((c) => {
-          const active = statusFilter === c.key;
-          return (
-            <Link
-              key={c.key || "all"}
-              href={hrefWith(sp, { status: c.key || undefined })}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                active ? "border-ink bg-ink text-surface" : "border-line bg-surface text-ink-2 hover:text-ink"
-              }`}
-            >
-              {c.label} <span className="tabular-nums opacity-70">{c.n}</span>
-            </Link>
-          );
-        })}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {chips.map((c) => {
+            const active = statusFilter === c.key;
+            return (
+              <Link
+                key={c.key || "all"}
+                href={hrefWith(sp, { status: c.key || undefined })}
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  active ? "border-ink bg-ink text-page" : "border-line bg-surface text-ink-2 hover:text-ink"
+                }`}
+              >
+                {c.label} <span className="tabular-nums opacity-70">{c.n}</span>
+              </Link>
+            );
+          })}
+        </div>
+        <Form action="/" className="flex w-full gap-2 sm:w-auto">
+          {sp.folder && <input type="hidden" name="folder" value={sp.folder} />}
+          {statusFilter && <input type="hidden" name="status" value={statusFilter} />}
+          <input
+            name="q"
+            defaultValue={sp.q}
+            placeholder="Search company, role, notes…"
+            className="field rounded-full px-4 sm:w-64"
+            aria-label="Search applications"
+          />
+          <button className="btn-ghost">Search</button>
+        </Form>
       </div>
 
       {nextSteps.length > 0 && !q && !statusFilter && (
@@ -253,7 +257,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
             </thead>
             <tbody className="divide-y divide-line">
               {rows.map((a) => (
-                // The company link stretches over the whole row; controls inside sit above it (relative z-10).
+                // Row-wide link; controls inside sit above it (z-10).
                 <tr key={a.id} className="relative align-top transition-colors hover:bg-surface-2/60">
                   <td className="py-3.5 pr-0 pl-4">
                     <RowCheckbox id={a.id} label={a.company} />

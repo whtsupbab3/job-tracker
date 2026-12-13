@@ -15,7 +15,6 @@ import { SESSION_COOKIE, authConfigured, createSessionToken, sessionCookieOption
 
 export type AuthState = { error?: string; username?: string } | undefined;
 
-// Failed attempts per IP (in memory; single instance).
 const MAX_FAILURES = 10;
 const WINDOW_MS = 15 * 60 * 1000;
 const failures = new Map<string, { count: number; resetAt: number }>();
@@ -41,7 +40,6 @@ function recordFailure(ip: string) {
   failures.set(ip, current);
 }
 
-/** Same-site paths only (no open redirect). */
 function safeNext(value: FormDataEntryValue | null): string {
   return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\")
     ? value

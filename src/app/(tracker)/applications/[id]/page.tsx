@@ -8,7 +8,6 @@ import { getApplication, listEvents } from "@/lib/db";
 import { CLOSED_STATUSES, reachedShort } from "@/lib/constants";
 
 function formatDateTime(iso: string) {
-  // Date-only events have no real time.
   if (iso.endsWith("T12:00:00.000Z"))
     return new Date(iso).toLocaleDateString("en-CA", { dateStyle: "medium", timeZone: "UTC" });
   return new Date(iso).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" });
@@ -65,8 +64,8 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{a.company}</h1>
-          <p className="mt-1 text-ink-2">{a.position || "Position not set"}</p>
+          <h1 className="page-title">{a.company}</h1>
+          <p className="mt-3 text-lg text-ink-2">{a.position || "Position not set"}</p>
         </div>
         <div className="flex items-center gap-2">
           <StatusSelect id={a.id} status={a.status} />

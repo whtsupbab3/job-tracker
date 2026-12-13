@@ -3,10 +3,9 @@ import { requireUser } from "./auth";
 import type { ReachedStage, Status } from "./constants";
 import { SCHEMA_SQL } from "./schema";
 
-// Dates/timestamps as strings, counts as numbers.
-types.setTypeParser(1082, (v) => v); // date -> "YYYY-MM-DD" (no timezone shift)
-types.setTypeParser(1184, (v) => new Date(v).toISOString()); // timestamptz -> ISO string
-types.setTypeParser(20, (v) => Number(v)); // int8 (COUNT) -> number
+types.setTypeParser(1082, (v) => v);
+types.setTypeParser(1184, (v) => new Date(v).toISOString());
+types.setTypeParser(20, (v) => Number(v));
 
 export type Cv = {
   id: number;
@@ -28,7 +27,7 @@ export type Application = {
   job_url: string | null;
   status: Status;
   next_step: string | null;
-  applied_on: string | null; // YYYY-MM-DD
+  applied_on: string | null;
   term: string | null;
   location: string | null;
   notes: string | null;
@@ -64,14 +63,11 @@ export type ApplicationInput = {
   folder_id: number | null;
 };
 
-/* ------------------------------------------------------------ connection */
-
 declare global {
   var __jobTrackerPg: { url: string; pool: Pool } | undefined;
   var __jobTrackerSchema: { sql: string; done: Promise<void> } | undefined;
 }
 
-// On globalThis to survive hot reloads; rebuilt if DATABASE_URL changes.
 function pool(): Pool {
   const url = process.env.DATABASE_URL;
   if (!url) {
@@ -81,14 +77,13 @@ function pool(): Pool {
   if (cached?.url === url) return cached.pool;
   if (cached) {
     void cached.pool.end().catch(() => {});
-    globalThis.__jobTrackerSchema = undefined; // new database: set it up again
+    globalThis.__jobTrackerSchema = undefined;
   }
   const created = new Pool({ connectionString: url, max: Number(process.env.DATABASE_POOL_MAX ?? 5) });
   globalThis.__jobTrackerPg = { url, pool: created };
   return created;
 }
 
-/** Makes "connection refused" readable. */
 function explainConnectionError(err: unknown): unknown {
   const codes = [err, ...(err instanceof AggregateError ? err.errors : [])].map(
     (e) => (e as { code?: string } | null)?.code,
@@ -107,7 +102,6 @@ function explainConnectionError(err: unknown): unknown {
   return err;
 }
 
-/** Applies the schema once per process (again if it changes). Locked against races. */
 function ready(): Promise<void> {
   if (globalThis.__jobTrackerSchema?.sql === SCHEMA_SQL) return globalThis.__jobTrackerSchema.done;
   const done = (async () => {
@@ -128,7 +122,7 @@ function ready(): Promise<void> {
       client.release();
     }
   })().catch((err) => {
-    globalThis.__jobTrackerSchema = undefined; // retry on the next request
+    globalThis.__jobTrackerSchema = undefined;
     throw err;
   });
   globalThis.__jobTrackerSchema = { sql: SCHEMA_SQL, done };
@@ -159,18 +153,14 @@ async function transaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T
   }
 }
 
-/* ------------------------------------------------------------------ users */
-// Not user-scoped: used before login.
-
 export async function findPasswordHash(username: string): Promise<string | undefined> {
   const [row] = await query<{ password_hash: string }>(`SELECT password_hash FROM users WHERE username = $1`, [username]);
   return row?.password_hash;
 }
 
-/** False if the username is taken. The first account claims unowned rows. */
 export async function createUser(username: string, passwordHash: string): Promise<boolean> {
   return transaction(async (c) => {
-    await c.query("SELECT pg_advisory_xact_lock(727275)"); // serialise sign-ups for the "first user" check
+    await c.query("SELECT pg_advisory_xact_lock(727275)");
     const inserted = await c.query(
       `INSERT INTO users (username, password_hash) VALUES ($1, $2) ON CONFLICT (username) DO NOTHING`,
       [username, passwordHash],
@@ -184,9 +174,6 @@ export async function createUser(username: string, passwordHash: string): Promis
     return true;
   });
 }
-
-/* ------------------------------------------------------------------ reads */
-// Everything below is scoped to requireUser(), so users only touch their own rows.
 
 const APP_SELECT = `
   SELECT a.*, c.label AS cv_label, f.name AS folder_name
@@ -247,7 +234,6 @@ export async function listFolders(): Promise<Folder[]> {
   );
 }
 
-/** CV with file bytes. */
 export async function getCvFile(id: number): Promise<(Cv & { data: Buffer }) | undefined> {
   const me = await requireUser();
   if (!Number.isSafeInteger(id)) return undefined;
@@ -257,8 +243,6 @@ export async function getCvFile(id: number): Promise<(Cv & { data: Buffer }) | u
   );
   return row;
 }
-
-/* ----------------------------------------------------------------- writes */
 
 export async function insertCv(cv: Omit<Cv, "id" | "uploaded_at"> & { data: Buffer }): Promise<number> {
   const me = await requireUser();
@@ -318,11 +302,9 @@ async function insertApplicationWith(
     ]);
 
   if (imported) {
-    // Only the current status is known.
     await event(input.status, input.applied_on ? noon(input.applied_on) : new Date().toISOString(), true);
   } else {
     if (input.status !== "Wishlist" && input.status !== "Applied" && input.applied_on) {
-      // Logged late: record "Applied" on its real date.
       await event("Applied", noon(input.applied_on));
     }
     await event(
@@ -408,9 +390,7 @@ export async function deleteApplicationRow(id: number) {
   await query(`DELETE FROM applications WHERE id = $1 AND user_id = $2`, [id, me]);
 }
 
-/* ---------------------------------------------------------------- folders */
-
-const FOLDER_TAKEN = "23505"; // unique_violation on (user_id, lower(name))
+const FOLDER_TAKEN = "23505";
 
 export async function insertFolder(name: string): Promise<number> {
   const me = await requireUser();
@@ -438,7 +418,6 @@ export async function deleteFolderRow(id: number) {
   await query(`DELETE FROM folders WHERE id = $1 AND user_id = $2`, [id, me]);
 }
 
-/** Moves applications into a folder, or out of any folder with null. */
 export async function moveApplicationsRow(ids: number[], folderId: number | null) {
   const me = await requireUser();
   const clean = ids.filter(Number.isSafeInteger);

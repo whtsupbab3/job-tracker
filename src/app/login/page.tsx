@@ -11,7 +11,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (await currentUser()) redirect(nextPath);
 
   return (
-    <AuthCard subtitle="Log in to see your applications.">
+    <AuthCard title="Welcome back." subtitle="Log in to see your applications.">
       <LoginForm next={nextPath} />
     </AuthCard>
   );

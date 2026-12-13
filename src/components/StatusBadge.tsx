@@ -9,7 +9,6 @@ export const TONE_DOT: Record<Tone, string> = {
   muted: "bg-ink-2/50",
 };
 
-/** Dot + label, never colour alone. */
 export function StatusBadge({ status }: { status: Status }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2 py-0.5 text-xs font-medium whitespace-nowrap">

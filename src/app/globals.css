@@ -4,19 +4,23 @@
 
 :root {
   color-scheme: light;
-  --page: #f9f9f9;
+  --page: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f3f3f3;
+  --surface-2: #f3f4f8;
   --ink: #191919;
   --ink-2: #666666;
   --grid: #e7e7e7;
   --baseline: #c2c2c2;
   --border: rgba(11, 11, 11, 0.1);
   --accent: #7a8ed8;
-  --accent-ink: #ffffff;
+  --accent-ink: #0b1020;
+  --chrome: #0a0a0a;
+  --chrome-ink: #ffffff;
+  --block: #0a0a0a;
+  --block-ink: #ffffff;
+  --rule: #0a0a0a;
   --link: #5468b8;
   --series-1: #7a8ed8;
-  /* ordinal ramp (funnel), light -> dark, lightest step still clears 2:1 */
   --ord-1: #a3b1e6;
   --ord-2: #8e9fdf;
   --ord-3: #7a8ed8;
@@ -29,7 +33,6 @@
   --progress: #6a4ce2;
 }
 
-/* dark navy theme: set on <html> by the script in layout.tsx */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --page: #0b1020;
@@ -41,6 +44,10 @@
   --baseline: #3a4668;
   --border: rgba(160, 180, 255, 0.13);
   --accent: #7a8ed8;
+  --chrome: #161f38;
+  --block: #7a8ed8;
+  --block-ink: #0b1020;
+  --rule: #3a4668;
   --link: #a3b1e6;
   --series-1: #7a8ed8;
   --ord-1: #3d4f96;
@@ -64,6 +71,11 @@
   --color-line: var(--border);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-chrome: var(--chrome);
+  --color-chrome-ink: var(--chrome-ink);
+  --color-block: var(--block);
+  --color-block-ink: var(--block-ink);
+  --color-rule: var(--rule);
   --color-link: var(--link);
   --color-series-1: var(--series-1);
   --color-good: var(--good);
@@ -80,18 +92,24 @@ body {
   color: var(--ink);
 }
 
-/* shared form controls */
+@utility page-title {
+  @apply text-4xl leading-[1.05] font-light tracking-[-0.03em] text-balance sm:text-5xl;
+}
+
 @utility field {
-  @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-2/70 focus:border-accent focus:ring-2 focus:ring-accent/20;
+  @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-2/70 focus:border-accent focus:ring-2 focus:ring-accent/20;
 }
 @utility label {
   @apply mb-1 block text-xs font-medium text-ink-2;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50;
 }
 @utility btn-primary {
-  @apply btn bg-accent text-accent-ink hover:brightness-110;
+  @apply btn bg-accent text-accent-ink hover:brightness-105;
+}
+@utility btn-block {
+  @apply inline-flex items-center justify-between gap-3 bg-block px-5 py-3.5 text-sm font-medium text-block-ink transition-opacity hover:opacity-90 disabled:opacity-50;
 }
 @utility btn-ghost {
   @apply btn border border-line bg-surface text-ink hover:bg-surface-2;
@@ -100,5 +118,5 @@ body {
   @apply btn border border-line bg-surface text-bad hover:bg-bad/10;
 }
 @utility card {
-  @apply rounded-xl border border-line bg-surface;
+  @apply rounded-2xl border border-line bg-surface;
 }

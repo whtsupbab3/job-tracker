@@ -1,5 +1,3 @@
-// Dependency-free server-rendered charts: thin bars, one hue per series,
-// hairline grid, hover tooltips, table view.
 
 type Row = { label: string; value: number; sub?: string; tooltip?: string };
 
@@ -73,7 +71,6 @@ export function StatTile({ label, value, sub }: { label: string; value: string; 
   );
 }
 
-/** Horizontal bars; `colors` overrides per-bar fill (e.g. funnel ramp). */
 export function BarList({
   rows,
   max,
@@ -129,7 +126,6 @@ function niceTicks(max: number): number[] {
   return ticks;
 }
 
-/** Columns over time; labels only the peak. */
 export function ColumnChart({ data, unit = "applications" }: { data: { label: string; value: number }[]; unit?: string }) {
   const peak = Math.max(0, ...data.map((d) => d.value));
   const ticks = niceTicks(peak);
@@ -197,7 +193,6 @@ export function ColumnChart({ data, unit = "applications" }: { data: { label: st
   );
 }
 
-/** Thin segmented bar with legend. */
 export function SegmentedBar({ parts }: { parts: { label: string; value: number; color: string }[] }) {
   const total = parts.reduce((s, p) => s + p.value, 0) || 1;
   const visible = parts.filter((p) => p.value > 0);

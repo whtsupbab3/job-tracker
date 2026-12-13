@@ -13,7 +13,7 @@ export default async function CvsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">CVs</h1>
+        <h1 className="page-title">CVs</h1>
         <p className="mt-1 text-sm text-ink-2">
           Keep each version you send out. Attach one to every application, and the statistics page compares how each version does.
         </p>

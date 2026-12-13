@@ -1,7 +1,7 @@
 export const SCHEMA_SQL = `
   CREATE TABLE IF NOT EXISTS users (
-    username      text        PRIMARY KEY,           -- lowercase, the user's id
-    password_hash text        NOT NULL,              -- scrypt, see src/lib/passwords.ts
+    username      text        PRIMARY KEY,
+    password_hash text        NOT NULL,
     created_at    timestamptz NOT NULL DEFAULT now()
   );
 
@@ -47,10 +47,8 @@ export const SCHEMA_SQL = `
     imported       boolean     NOT NULL DEFAULT false
   );
 
-  -- Row owner. Nullable for upgrades; unowned rows go to the first account.
   ALTER TABLE cvs          ADD COLUMN IF NOT EXISTS user_id text REFERENCES users(username) ON DELETE CASCADE;
   ALTER TABLE applications ADD COLUMN IF NOT EXISTS user_id text REFERENCES users(username) ON DELETE CASCADE;
-  -- Deleting a folder keeps its applications.
   ALTER TABLE applications ADD COLUMN IF NOT EXISTS folder_id integer REFERENCES folders(id) ON DELETE SET NULL;
 
   CREATE INDEX IF NOT EXISTS idx_events_app ON status_events(application_id);

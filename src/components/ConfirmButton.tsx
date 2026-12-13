@@ -2,7 +2,6 @@
 
 import { useTransition } from "react";
 
-/** Confirms before running a destructive action. */
 export function ConfirmButton({
   action,
   confirm,

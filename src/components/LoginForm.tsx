@@ -50,10 +50,11 @@ export function LoginForm({ next }: { next: string }) {
         <input id="password" name="password" type="password" autoComplete="current-password" required className="field" />
       </div>
       <ErrorBox message={state?.error} />
-      <button className="btn-primary w-full" disabled={pending}>
+      <button className="btn-block w-full" disabled={pending}>
         {pending ? "Checking…" : "Log in"}
+        <span aria-hidden>→</span>
       </button>
-      <p className="text-center text-sm text-ink-2">
+      <p className="text-sm text-ink-2">
         No account?{" "}
         <Link href="/register" className="text-link hover:underline">
           Sign up
@@ -81,10 +82,11 @@ export function RegisterForm() {
         <input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} required className="field" />
       </div>
       <ErrorBox message={state?.error} />
-      <button className="btn-primary w-full" disabled={pending}>
+      <button className="btn-block w-full" disabled={pending}>
         {pending ? "Creating account…" : "Create account"}
+        <span aria-hidden>→</span>
       </button>
-      <p className="text-center text-sm text-ink-2">
+      <p className="text-sm text-ink-2">
         Already have an account?{" "}
         <Link href="/login" className="text-link hover:underline">
           Log in

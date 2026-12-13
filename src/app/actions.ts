@@ -29,7 +29,6 @@ function text(fd: FormData, key: string): string | null {
   return typeof v === "string" && v.trim() ? v.trim() : null;
 }
 
-/** Folder id from the form, or null for "no folder". */
 function folderId(fd: FormData): number | null {
   const v = text(fd, "folder_id");
   return v && /^\d+$/.test(v) ? Number(v) : null;
@@ -60,7 +59,6 @@ async function readApplication(fd: FormData): Promise<ApplicationInput> {
   const appliedOn = rawDate ? normalizeDate(rawDate) : null;
   if (rawDate && !appliedOn) throw new Error("Applied-on date is not a valid date.");
 
-  // CV: keep/choose an existing one, upload a new one, or none.
   let cvId: number | null = null;
   const cvChoice = text(fd, "cv_choice") ?? "none";
   if (cvChoice === "upload") {
@@ -80,7 +78,6 @@ async function readApplication(fd: FormData): Promise<ApplicationInput> {
     job_url: url,
     status,
     next_step: text(fd, "next_step"),
-    // A new application defaults to today; an edit keeps a blank date blank.
     applied_on: appliedOn ?? (!text(fd, "id") && status !== "Wishlist" ? new Date().toISOString().slice(0, 10) : null),
     term: text(fd, "term"),
     location: text(fd, "location"),
@@ -167,8 +164,6 @@ export async function importCsv(_prev: FormState, fd: FormData): Promise<FormSta
   }
 }
 
-/* ---------------------------------------------------------------- folders */
-
 export async function createFolder(_prev: FormState, fd: FormData): Promise<FormState> {
   await requireUser();
   let id: number;
@@ -199,7 +194,6 @@ export async function deleteFolder(id: number) {
   redirect("/");
 }
 
-/** Bulk move. folder: an id, null for "no folder", or { name } to create one first. */
 export async function moveToFolder(ids: number[], folder: number | null | { name: string }): Promise<FormState> {
   await requireUser();
   try {

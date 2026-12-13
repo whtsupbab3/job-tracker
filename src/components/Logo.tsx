@@ -1,4 +1,3 @@
-/** App mark: paper plane on a violet-blue tile. */
 export function Logo({ className = "size-8" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={`shrink-0 drop-shadow-sm ${className}`} aria-hidden>

@@ -1,7 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { getCvFile } from "@/lib/db";
 
-/** Serves a CV: PDFs inline, Word files as downloads. */
 export async function GET(_req: Request, ctx: RouteContext<"/api/cvs/[id]">) {
   if (!(await currentUser())) return new Response("Unauthorized", { status: 401 });
   const { id } = await ctx.params;

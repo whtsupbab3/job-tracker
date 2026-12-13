@@ -1,10 +1,8 @@
-// Session tokens (Web Crypto only, so proxy.ts can use it).
-// Format: "<username>.<expiresMs>.<HMAC>", signed with SESSION_SECRET.
 
 export const SESSION_COOKIE = "jt_session";
 // 400 days is the browser maximum; proxy.ts renews it while in use.
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 400;
-const RENEW_AFTER_MS = 24 * 60 * 60 * 1000; // re-issue at most once a day
+const RENEW_AFTER_MS = 24 * 60 * 60 * 1000;
 
 export function authConfigured(): boolean {
   return Boolean(process.env.SESSION_SECRET);
@@ -55,13 +53,11 @@ export const sessionCookieOptions = {
   maxAge: SESSION_MAX_AGE_SECONDS,
 };
 
-/** Token is over a day old. */
 export function shouldRenew(token: string): boolean {
   const expires = Number(token.split(".")[1]);
   return expires - Date.now() < SESSION_MAX_AGE_SECONDS * 1000 - RENEW_AFTER_MS;
 }
 
-/** Username, or null if missing, forged or expired. */
 export async function verifySessionToken(token: string | undefined): Promise<string | null> {
   if (!token) return null;
   const [username, expiresText, sigText, extra] = token.split(".");
@@ -71,6 +67,6 @@ export async function verifySessionToken(token: string | undefined): Promise<str
   const k = await key();
   const sig = fromBase64Url(sigText);
   if (!k || !sig) return null;
-  const valid = await crypto.subtle.verify("HMAC", k, sig, payload(username, expires)); // constant-time
+  const valid = await crypto.subtle.verify("HMAC", k, sig, payload(username, expires));
   return valid ? username : null;
 }

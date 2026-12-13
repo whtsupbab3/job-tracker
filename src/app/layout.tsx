@@ -17,7 +17,6 @@ export const metadata: Metadata = {
   description: "Track job applications, the CV used for each, and how the search is going.",
 };
 
-// Sets the theme before paint: saved choice, else the system setting.
 const THEME_SCRIPT = `(function(){try{var d=document.documentElement,m=matchMedia("(prefers-color-scheme: dark)");function a(){var t=localStorage.getItem("theme");d.dataset.theme=t==="dark"||t==="light"?t:m.matches?"dark":"light"}a();m.addEventListener("change",a)}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

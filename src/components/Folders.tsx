@@ -42,7 +42,6 @@ function FolderNameForm({
   );
 }
 
-/** "+ New folder" tab that turns into a name field. */
 export function NewFolderButton() {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(createFolder, undefined);
@@ -62,7 +61,6 @@ export function NewFolderButton() {
   );
 }
 
-/** Rename / delete for the open folder. */
 export function FolderMenu({ id, name, count }: { id: number; name: string; count: number }) {
   const [renaming, setRenaming] = useState(false);
   const [state, action, pending] = useActionState(async (prev: FormState, fd: FormData) => {
