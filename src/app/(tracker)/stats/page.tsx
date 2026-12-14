@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { BarList, ChartCard, ColumnChart, SegmentedBar, StatTile } from "@/components/charts";
+import { FlowChart } from "@/components/FlowChart";
 import { listApplications, listEvents, listFolders } from "@/lib/db";
 import { computeStats } from "@/lib/stats";
 
 const pct = (r: number | null) => (r === null ? "—" : `${Math.round(r * 100)}%`);
-const FUNNEL_COLORS = ["var(--ord-1)", "var(--ord-2)", "var(--ord-3)", "var(--ord-4)", "var(--ord-5)"];
 
 export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
   const { folder: folderParam } = await searchParams;
@@ -61,6 +61,13 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
   const offers = apps.filter((a) => a.status === "Offer" || a.status === "Accepted").length;
   const activeNoOffer = s.active - apps.filter((a) => a.status === "Offer").length;
   const weeksWithData = s.perWeek.reduce((sum, w) => sum + w.value, 0);
+  const label = (id: string) => s.flow.nodes.find((n) => n.id === id)?.label ?? id;
+  const flowRows = s.flow.links
+    .filter((l) => !l.source.startsWith("via-"))
+    .map((l) => {
+      const to = l.target.startsWith("via-") ? s.flow.links.find((x) => x.source === l.target)!.target : l.target;
+      return [`${label(l.source)} → ${label(to)}`, l.value, pct(l.value / s.submitted)];
+    });
 
   return (
     <div className="space-y-8">
@@ -76,38 +83,30 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
         <StatTile label="Offers" value={String(s.offers)} />
       </div>
 
-      <ChartCard title="Where things stand" subtitle="Every application by its current outcome">
-        <SegmentedBar
-          parts={[
-            { label: "In progress", value: activeNoOffer, color: "var(--accent)" },
-            { label: "Offer", value: offers, color: "var(--good)" },
-            { label: "Rejected", value: s.rejected, color: "var(--bad)" },
-            { label: "Ghosted / withdrawn", value: closedOther, color: "var(--baseline)" },
-            { label: "Wishlist", value: s.wishlist, color: "var(--grid)" },
-          ]}
-        />
-      </ChartCard>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ChartCard
-          title="Pipeline"
-          subtitle="How many applications reached each stage (furthest stage ever reached)"
-          table={{
-            head: ["Stage", "Applications", "% of sent"],
-            rows: s.funnel.map((f) => [f.label, f.value, pct(s.submitted ? f.value / s.submitted : null)]),
-          }}
-        >
-          <BarList
-            colors={FUNNEL_COLORS}
-            max={s.submitted}
-            rows={s.funnel.map((f) => ({
-              label: f.label,
-              value: f.value,
-              sub: `${pct(s.submitted ? f.value / s.submitted : null)} of sent`,
-            }))}
+      {s.submitted > 0 && (
+        <ChartCard title="Where things stand" subtitle="Every sent application by its current outcome">
+          <SegmentedBar
+            parts={[
+              { label: "In progress", value: activeNoOffer, color: "var(--waiting)" },
+              { label: "Offer", value: offers, color: "var(--accent)" },
+              { label: "Rejected", value: s.rejected, color: "var(--bad)" },
+              { label: "Ghosted / withdrawn", value: closedOther, color: "var(--closed)" },
+            ]}
           />
         </ChartCard>
+      )}
 
+      {s.submitted > 0 && (
+        <ChartCard
+          title="Pipeline"
+          subtitle={`Where your ${s.submitted} sent application${s.submitted === 1 ? "" : "s"} went, by the furthest stage each one reached.`}
+          table={{ head: ["Step", "Applications", "% of sent"], rows: flowRows }}
+        >
+          <FlowChart flow={s.flow} />
+        </ChartCard>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
         <ChartCard
           title="Applications per week"
           subtitle={

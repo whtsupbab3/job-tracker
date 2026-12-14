@@ -9,9 +9,13 @@ import type { Application, StatusEvent } from "./db";
 
 export type Count = { label: string; value: number; hint?: string };
 
+export type FlowTone = "root" | "via" | "forward" | "waiting" | "rejected" | "closed";
+export type FlowNode = { id: string; label: string; value: number; column: number; tone: FlowTone };
+export type FlowLink = { source: string; target: string; value: number };
+export type Flow = { nodes: FlowNode[]; links: FlowLink[] };
+
 export type Stats = {
   submitted: number;
-  wishlist: number;
   active: number;
   responded: number;
   reachedInterview: number;
@@ -20,7 +24,7 @@ export type Stats = {
   ghosted: number;
   responseRate: number | null;
   interviewRate: number | null;
-  funnel: Count[];
+  flow: Flow;
   byStatus: Count[];
   perWeek: { weekStart: string; label: string; value: number }[];
   byLocation: Count[];
@@ -57,6 +61,72 @@ function topCounts(values: (string | null)[], limit: number, emptyLabel = "Not s
   return [...head.map(([label, value]) => ({ label, value })), { label: "Other", value: rest }];
 }
 
+// Column by column, top to bottom. "via" nodes are invisible: they carry a band past a stage it skipped.
+const FLOW_NODES: Omit<FlowNode, "value">[] = [
+  { id: "all", label: "Applications", column: 0, tone: "root" },
+  { id: "via-oa", label: "", column: 1, tone: "via" },
+  { id: "oa", label: "OA", column: 1, tone: "forward" },
+  { id: "waiting", label: "Waiting", column: 1, tone: "waiting" },
+  { id: "rejected", label: "Rejected", column: 1, tone: "rejected" },
+  { id: "noanswer", label: "No answer", column: 1, tone: "closed" },
+  { id: "withdrawn", label: "Withdrawn", column: 1, tone: "closed" },
+  { id: "interviews", label: "Interviews", column: 2, tone: "forward" },
+  { id: "oa-waiting", label: "Waiting", column: 2, tone: "waiting" },
+  { id: "oa-rejected", label: "Rejected", column: 2, tone: "rejected" },
+  { id: "oa-noanswer", label: "No answer", column: 2, tone: "closed" },
+  { id: "oa-withdrawn", label: "Withdrawn", column: 2, tone: "closed" },
+  { id: "offers", label: "Offers", column: 3, tone: "forward" },
+  { id: "int-progress", label: "In progress", column: 3, tone: "waiting" },
+  { id: "int-waitlisted", label: "Waitlisted", column: 3, tone: "waiting" },
+  { id: "int-rejected", label: "Rejected", column: 3, tone: "rejected" },
+  { id: "int-noanswer", label: "No answer", column: 3, tone: "closed" },
+  { id: "int-withdrawn", label: "Withdrawn", column: 3, tone: "closed" },
+  { id: "accepted", label: "Accepted", column: 4, tone: "forward" },
+  { id: "deciding", label: "Deciding", column: 4, tone: "waiting" },
+  { id: "declined", label: "Declined", column: 4, tone: "closed" },
+  { id: "fellthrough", label: "Fell through", column: 4, tone: "closed" },
+];
+
+const ORDER = new Map(FLOW_NODES.map((n, i) => [n.id, i]));
+
+function flowPath(app: Application, rank: number, hadOa: boolean): string[] {
+  const s = app.status;
+  const ended = (prefix: string, open: string) =>
+    prefix +
+    (s === "Rejected" ? "rejected" : s === "Withdrawn" ? "withdrawn" : s === "Ghosted" ? "noanswer" : open);
+  if (rank < 2) return ["all", ended("", "waiting")];
+  const path = ["all", hadOa ? "oa" : "via-oa"];
+  if (rank < 3) return [...path, ended("oa-", "waiting")];
+  path.push("interviews");
+  if (rank < 5) return [...path, ended("int-", s === "Waitlisted" ? "waitlisted" : "progress")];
+  path.push("offers");
+  const end = s === "Accepted" ? "accepted" : s === "Withdrawn" ? "declined" : s === "Rejected" || s === "Ghosted" ? "fellthrough" : "deciding";
+  return [...path, end];
+}
+
+function buildFlow(apps: Application[], eventsByApp: Map<number, StatusEvent[]>): Flow {
+  const nodeCount = new Map<string, number>();
+  const linkCount = new Map<string, number>();
+  for (const a of apps) {
+    const events = eventsByApp.get(a.id) ?? [];
+    const rank = furthestRank(a, events);
+    const hadOa = rank === 2 || a.status === "OA" || a.reached === "OA" || events.some((e) => e.status === "OA");
+    const path = flowPath(a, rank, hadOa);
+    path.forEach((id, j) => {
+      nodeCount.set(id, (nodeCount.get(id) ?? 0) + 1);
+      if (j > 0) linkCount.set(`${path[j - 1]}>${id}`, (linkCount.get(`${path[j - 1]}>${id}`) ?? 0) + 1);
+    });
+  }
+  const nodes = FLOW_NODES.filter((n) => nodeCount.get(n.id)).map((n) => ({ ...n, value: nodeCount.get(n.id) ?? 0 }));
+  const links = [...linkCount]
+    .map(([key, value]) => {
+      const [source, target] = key.split(">");
+      return { source, target, value };
+    })
+    .sort((x, y) => ORDER.get(x.source)! - ORDER.get(y.source)! || ORDER.get(x.target)! - ORDER.get(y.target)!);
+  return { nodes, links };
+}
+
 export function computeStats(
   apps: Application[],
   events: StatusEvent[],
@@ -73,7 +143,6 @@ export function computeStats(
   const submitted = submittedApps.length;
   const responded = submittedApps.filter((a) => RESPONSE_STATUSES.includes(a.status)).length;
   const ranks = submittedApps.map((a) => furthestRank(a, eventsByApp.get(a.id) ?? []));
-  const reachedOa = ranks.filter((r) => r >= 2).length;
   const reachedInterview = ranks.filter((r) => r >= 3).length;
   const offers = ranks.filter((r) => r >= 5).length;
 
@@ -99,7 +168,6 @@ export function computeStats(
 
   return {
     submitted,
-    wishlist: apps.length - submitted,
     active: apps.filter((a) => ACTIVE_STATUSES.includes(a.status)).length,
     responded,
     reachedInterview,
@@ -108,13 +176,7 @@ export function computeStats(
     ghosted: statusCounts.get("Ghosted") ?? 0,
     responseRate: ratio(responded, submitted),
     interviewRate: ratio(reachedInterview, submitted),
-    funnel: [
-      { label: "Applied", value: submitted },
-      { label: "Heard back", value: responded },
-      { label: "OA or further", value: reachedOa },
-      { label: "Interviewed", value: reachedInterview },
-      { label: "Offer", value: offers },
-    ],
+    flow: buildFlow(submittedApps, eventsByApp),
     byStatus: STATUSES.map((s) => ({ label: s, value: statusCounts.get(s) ?? 0 })).filter((c) => c.value > 0),
     perWeek,
     byLocation: topCounts(submittedApps.map((a) => a.location), 8),
