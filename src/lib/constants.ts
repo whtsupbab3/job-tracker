@@ -10,7 +10,6 @@ export const STATUSES = [
   "Accepted",
   "Rejected",
   "Withdrawn",
-  "Ghosted",
 ] as const;
 
 export type Status = (typeof STATUSES)[number];
@@ -58,7 +57,6 @@ export const STATUS_TONE: Record<Status, Tone> = {
   Accepted: "good",
   Rejected: "bad",
   Withdrawn: "muted",
-  Ghosted: "muted",
 };
 
 export function isStatus(value: unknown): value is Status {
@@ -78,7 +76,6 @@ export function normalizeStatus(raw: string): Status | null {
   if (s.includes("accept")) return "Accepted";
   if (s.includes("reject") || s.includes("declined")) return "Rejected";
   if (s.includes("withdr")) return "Withdrawn";
-  if (s.includes("ghost") || s.includes("no response")) return "Ghosted";
   if (s.includes("wish") || s.includes("to apply") || s.includes("saved")) return "Wishlist";
   if (s.includes("appl") || s.includes("submitted")) return "Applied";
   return null;
@@ -91,7 +88,7 @@ export function cvVersionName(company: string, date: string, position: string): 
   return [company.trim(), date.trim(), position.trim()].filter(Boolean).join(" – ");
 }
 
-export const CLOSED_STATUSES: readonly Status[] = ["Rejected", "Withdrawn", "Ghosted"];
+export const CLOSED_STATUSES: readonly Status[] = ["Rejected", "Withdrawn"];
 
 export const REACHED_STAGES = [
   { value: "OA", label: "Online assessment", short: "after OA" },

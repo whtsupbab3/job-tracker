@@ -57,7 +57,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
   }
 
   const s = computeStats(apps, events);
-  const closedOther = apps.filter((a) => a.status === "Withdrawn" || a.status === "Ghosted").length;
+  const withdrawn = apps.filter((a) => a.status === "Withdrawn").length;
   const offers = apps.filter((a) => a.status === "Offer" || a.status === "Accepted").length;
   const activeNoOffer = s.active - apps.filter((a) => a.status === "Offer").length;
   const weeksWithData = s.perWeek.reduce((sum, w) => sum + w.value, 0);
@@ -90,7 +90,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
               { label: "In progress", value: activeNoOffer, color: "var(--waiting)" },
               { label: "Offer", value: offers, color: "var(--accent)" },
               { label: "Rejected", value: s.rejected, color: "var(--bad)" },
-              { label: "Ghosted / withdrawn", value: closedOther, color: "var(--closed)" },
+              { label: "Withdrawn", value: withdrawn, color: "var(--closed)" },
             ]}
           />
         </ChartCard>

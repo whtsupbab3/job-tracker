@@ -171,19 +171,13 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
         </div>
       </nav>
 
-      <div className="grid gap-6 md:grid-cols-[1fr_17rem] md:gap-10">
-        <div className="flex items-end gap-1">
-          <h1 className="page-title sm:text-6xl">{title}</h1>
-          {folder && (
-            <div className="pb-2">
-              <FolderMenu id={folder.id} name={folder.name} count={folder.count} />
-            </div>
-          )}
-        </div>
-        <p className="self-end border-l border-rule py-1 pl-4 text-[15px] leading-snug">
-          {counts.all} application{counts.all === 1 ? "" : "s"}, {counts.active} still active and {counts.Rejected}{" "}
-          rejected.
-        </p>
+      <div className="flex items-end gap-1">
+        <h1 className="page-title sm:text-6xl">{title}</h1>
+        {folder && (
+          <div className="pb-2">
+            <FolderMenu id={folder.id} name={folder.name} count={folder.count} />
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">

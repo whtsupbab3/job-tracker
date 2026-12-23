@@ -21,7 +21,6 @@ export type Stats = {
   reachedInterview: number;
   offers: number;
   rejected: number;
-  ghosted: number;
   responseRate: number | null;
   interviewRate: number | null;
   flow: Flow;
@@ -68,18 +67,15 @@ const FLOW_NODES: Omit<FlowNode, "value">[] = [
   { id: "oa", label: "OA", column: 1, tone: "forward" },
   { id: "waiting", label: "Waiting", column: 1, tone: "waiting" },
   { id: "rejected", label: "Rejected", column: 1, tone: "rejected" },
-  { id: "noanswer", label: "No answer", column: 1, tone: "closed" },
   { id: "withdrawn", label: "Withdrawn", column: 1, tone: "closed" },
   { id: "interviews", label: "Interviews", column: 2, tone: "forward" },
   { id: "oa-waiting", label: "Waiting", column: 2, tone: "waiting" },
   { id: "oa-rejected", label: "Rejected", column: 2, tone: "rejected" },
-  { id: "oa-noanswer", label: "No answer", column: 2, tone: "closed" },
   { id: "oa-withdrawn", label: "Withdrawn", column: 2, tone: "closed" },
   { id: "offers", label: "Offers", column: 3, tone: "forward" },
   { id: "int-progress", label: "In progress", column: 3, tone: "waiting" },
   { id: "int-waitlisted", label: "Waitlisted", column: 3, tone: "waiting" },
   { id: "int-rejected", label: "Rejected", column: 3, tone: "rejected" },
-  { id: "int-noanswer", label: "No answer", column: 3, tone: "closed" },
   { id: "int-withdrawn", label: "Withdrawn", column: 3, tone: "closed" },
   { id: "accepted", label: "Accepted", column: 4, tone: "forward" },
   { id: "deciding", label: "Deciding", column: 4, tone: "waiting" },
@@ -93,14 +89,14 @@ function flowPath(app: Application, rank: number, hadOa: boolean): string[] {
   const s = app.status;
   const ended = (prefix: string, open: string) =>
     prefix +
-    (s === "Rejected" ? "rejected" : s === "Withdrawn" ? "withdrawn" : s === "Ghosted" ? "noanswer" : open);
+    (s === "Rejected" ? "rejected" : s === "Withdrawn" ? "withdrawn" : open);
   if (rank < 2) return ["all", ended("", "waiting")];
   const path = ["all", hadOa ? "oa" : "via-oa"];
   if (rank < 3) return [...path, ended("oa-", "waiting")];
   path.push("interviews");
   if (rank < 5) return [...path, ended("int-", s === "Waitlisted" ? "waitlisted" : "progress")];
   path.push("offers");
-  const end = s === "Accepted" ? "accepted" : s === "Withdrawn" ? "declined" : s === "Rejected" || s === "Ghosted" ? "fellthrough" : "deciding";
+  const end = s === "Accepted" ? "accepted" : s === "Withdrawn" ? "declined" : s === "Rejected" ? "fellthrough" : "deciding";
   return [...path, end];
 }
 
@@ -173,7 +169,6 @@ export function computeStats(
     reachedInterview,
     offers,
     rejected: statusCounts.get("Rejected") ?? 0,
-    ghosted: statusCounts.get("Ghosted") ?? 0,
     responseRate: ratio(responded, submitted),
     interviewRate: ratio(reachedInterview, submitted),
     flow: buildFlow(submittedApps, eventsByApp),
